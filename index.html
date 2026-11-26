@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Prototipo académico del MVP Mi Tono: base por código de tono, kit de 9 muestras y probador virtual. Plan de Negocios UNSA, Equipo 3.">
+<title>Código Mi Tono</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: tienda de una sola página con vistas por hash. Un solo tema claro a propósito: los tonos de piel se comparan sobre fondo claro y neutro. */
+:root {
+  --bg: #F5F7F7; --surface: #FFFFFF; --ink: #142120; --muted: #566664; --line: #D6E0DE;
+  --accent: #0B6663; --accent-soft: #DDEFED; --on-accent: #FFFFFF; --chip: #FFFFFF; --chip-ink: #142120;
+  --ok: #1F7A4D; --warn: #9A6A00; --bad: #A4372C; --banner: #142120; --on-banner: #F5F7F7;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); line-height: 1.06; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(40px, 6.6vw, 80px); font-weight: 800; font-stretch: 122%; letter-spacing: -0.025em; }
+h2 { font-size: clamp(26px, 3.8vw, 40px); font-weight: 750; font-stretch: 112%; letter-spacing: -0.01em; }
+h3 { font-size: 18px; font-weight: 700; font-stretch: 105%; }
+p { margin: 0; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+.lead { color: var(--muted); font-size: 17px; max-width: 60ch; }
+.mono { font-family: var(--mono); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 20px; font: 600 15px/1 var(--body); cursor: pointer; text-decoration: none; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.btn-sm { padding: 8px 14px; font-size: 13.5px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.stack { display: grid; gap: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.logos { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.logos img { display: block; width: auto; }
+.lg { height: 22px; padding: 3px 6px; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-sizing: content-box; }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--banner); }
+.proto { background: var(--banner); color: var(--on-banner); font: 500 12px/1.4 var(--mono); }
+.proto .wrap { padding-block: 7px; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; }
+.brand { font: 800 18px/1 var(--display); font-stretch: 118%; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.nav a { font: 500 14px/1 var(--body); color: var(--muted); text-decoration: none; padding: 9px 11px; border-radius: 999px; white-space: nowrap; }
+.nav a[aria-current="page"] { color: var(--ink); background: var(--accent-soft); }
+.cartbtn { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 var(--body); color: var(--ink); text-decoration: none; padding: 9px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--line); white-space: nowrap; }
+.cartbtn b { background: var(--accent); color: var(--on-accent); border-radius: 999px; min-width: 20px; height: 20px; display: inline-grid; place-items: center; font-size: 12px; padding: 0 5px; }
+main { padding-block: 28px 56px; min-height: 60vh; }
+.view-head { display: grid; gap: 10px; margin-bottom: 26px; max-width: 760px; }
+
+.chip-card { display: grid; grid-template-rows: auto auto; border-radius: 6px; overflow: hidden; background: var(--chip); box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 6px 18px rgba(0,0,0,.08); text-align: left; }
+.chip-card .sw { display: block; aspect-ratio: 1 / 0.85; }
+.chip-card .lab { padding: 7px 9px 9px; color: var(--chip-ink); }
+.chip-card .code { font: 600 15px/1.1 var(--mono); display: block; }
+.chip-card .name { font: 500 11px/1.3 var(--body); opacity: .75; }
+.chipbtn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 8px; }
+.chipbtn[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 3px; }
+.g9 { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.g9 .h { font: 600 11px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.g9 .h.c { text-align: center; }
+.g9 .h.r { align-self: center; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; padding-block: 12px 36px; }
+.hero h1 { margin: 16px 0 18px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.fan { position: relative; height: 320px; overflow: hidden; }
+.fan .f { position: absolute; left: 50%; bottom: 16px; width: 104px; margin-left: -52px; transform-origin: 50% 92%; }
+.fan .f .chip-card .sw { aspect-ratio: auto; height: 160px; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.step { padding: 22px; display: grid; gap: 8px; align-content: start; border-right: 1px solid var(--line); }
+.step:last-child { border-right: 0; }
+.step .n { font: 600 12px/1 var(--mono); color: var(--accent); }
+.step p { color: var(--muted); font-size: 15px; }
+.band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 22px; margin-top: 28px; }
+.sec { margin-top: 44px; display: grid; gap: 18px; }
+
+.prods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.prod { padding: 0; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.prod .vis { height: 200px; display: grid; place-items: center; background: var(--accent-soft); }
+.prod .info { padding: 20px; display: grid; gap: 10px; align-content: start; }
+.price { font: 700 26px/1 var(--display); font-stretch: 110%; font-variant-numeric: tabular-nums; }
+.strip { display: grid; grid-template-columns: repeat(9, 1fr); height: 10px; border-radius: 4px; overflow: hidden; }
+.bottle { position: relative; width: 86px; height: 172px; }
+.bottle .pump { position: absolute; left: 50%; top: 0; width: 22px; height: 32px; margin-left: -11px; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #2b2b2b, #4a4a4a 45%, #222); }
+.bottle .pump::before { content: ""; position: absolute; left: 13px; top: 5px; width: 26px; height: 7px; border-radius: 3px; background: #333; }
+.bottle .neck { position: absolute; left: 50%; top: 30px; width: 34px; height: 14px; margin-left: -17px; background: #3a3a3a; border-radius: 3px; }
+.bottle .glass { position: absolute; inset: 42px 0 0; border-radius: 14px 14px 18px 18px; background: linear-gradient(90deg, rgba(255,255,255,.32), rgba(255,255,255,0) 30%, rgba(0,0,0,.12)), var(--tone, #A9785C); box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
+.bottle .label { position: absolute; left: 10px; right: 10px; top: 76px; background: #fff; color: #142120; border-radius: 4px; padding: 6px 5px; display: grid; gap: 2px; text-align: center; }
+.bottle .label b { font: 800 8px/1 "Archivo", Arial, sans-serif; font-stretch: 120%; }
+.bottle .label span { font: 600 15px/1 var(--mono); }
+.kitbox { display: grid; grid-template-columns: repeat(3, 40px); gap: 6px; padding: 10px; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 6px 18px rgba(0,0,0,.08); }
+.sachet { height: 52px; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px #d9dede; display: grid; grid-template-rows: 1fr auto; overflow: hidden; }
+.sachet i { display: block; margin: 5px; border-radius: 50%; }
+.sachet span { font: 600 8px/1 var(--mono); color: #142120; text-align: center; padding-bottom: 5px; }
+.pdp { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 32px; align-items: start; }
+.pdp .vis { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); padding: 28px; display: grid; justify-items: center; gap: 16px; }
+.qty { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 999px; }
+.qty button { width: 40px; height: 40px; border: 0; background: none; color: var(--ink); font: 600 18px/1 var(--body); cursor: pointer; border-radius: 999px; }
+.qty span { min-width: 30px; text-align: center; font: 600 15px/1 var(--mono); }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.seg.s5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.seg.s2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.seg button { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px; cursor: pointer; font: 500 14px/1.3 var(--body); text-align: left; }
+.seg button b { display: block; font-weight: 600; }
+.seg button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.seg button[disabled] { cursor: default; opacity: .6; }
+
+.checkout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.line { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.line:last-child { border-bottom: 0; }
+.dot { width: 44px; height: 44px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.sum { padding: 22px; display: grid; gap: 12px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); }
+.sum .r { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.sum .tot { font: 700 22px/1 var(--display); font-stretch: 108%; border-top: 1px solid var(--line); padding-top: 12px; }
+.field { display: grid; gap: 6px; }
+.field label { font: 600 13px/1.2 var(--body); }
+.field input, .field select { font: 400 16px/1.2 var(--body); padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+.g2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 14px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--surface); }
+.opt input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.opt:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.opt small { display: block; color: var(--muted); font-size: 13px; }
+.paybox { padding: 16px; border-radius: 12px; background: var(--accent-soft); display: grid; gap: 10px; font-size: 14.5px; }
+.qr { width: 120px; height: 120px; background: #fff; padding: 8px; border-radius: 8px; }
+.qr div { width: 100%; height: 100%; background: conic-gradient(#142120 25%, #fff 0 50%, #142120 0 75%, #fff 0) 0 0 / 14px 14px; }
+.err { color: var(--bad); font-size: 14px; }
+.check { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 13.5px; color: var(--muted); align-items: start; }
+.check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
+
+.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tl { display: grid; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.tl i { height: 6px; border-radius: 3px; background: var(--line); }
+.tl.on { color: var(--ink); font-weight: 600; }
+.tl.on i { background: var(--accent); }
+.orders { display: grid; gap: 12px; }
+.ord { padding: 18px; display: grid; gap: 12px; }
+.ord .hd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tag { font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 6px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+
+.ig { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
+.flow { margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: f; }
+.flow li { list-style: none; display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
+.flow li::before { counter-increment: f; content: counter(f); width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 600 13px/26px var(--mono); text-align: center; }
+.phone { width: 100%; max-width: 360px; margin: 0 auto; border-radius: 36px; padding: 12px; background: #111; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.screen { border-radius: 26px; overflow: hidden; background: #fff; color: #111; height: 640px; display: grid; grid-template-rows: auto 1fr; font-family: var(--body); }
+.sbar { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; padding: 12px 14px 10px; border-bottom: 1px solid #eee; font: 600 15px/1 var(--body); }
+.sbar .t { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.sbar img { height: 20px; width: 20px; }
+.sbar button { border: 0; background: none; font: 600 18px/1 var(--body); color: #111; cursor: pointer; padding: 2px; }
+.sbody { overflow-y: auto; }
+.igp { padding: 16px; display: grid; gap: 12px; }
+.igp .top2 { display: grid; grid-template-columns: 76px 1fr; gap: 16px; align-items: center; }
+.av { width: 76px; height: 76px; border-radius: 50%; padding: 3px; background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
+.av div { width: 100%; height: 100%; border-radius: 50%; border: 3px solid #fff; background: conic-gradient(#D3A276, #CB9D7E, #C79787, #B27C50, #A9785C, #A47364, #7F5334, #784F3B, #714B43, #D3A276); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 12px; }
+.stats b { display: block; font-size: 15px; }
+.bio { font-size: 13px; line-height: 1.45; }
+.bio b { display: block; }
+.igbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.igbtns button { border: 0; border-radius: 8px; padding: 8px; font: 600 13px/1 var(--body); background: #efefef; color: #111; cursor: pointer; }
+.igbtns button.pri { background: #0095f6; color: #fff; }
+.iggrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.tile { aspect-ratio: 1; border: 0; padding: 8px; cursor: pointer; display: grid; align-content: end; color: #fff; font: 700 11px/1.15 "Archivo", Arial, sans-serif; text-align: left; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.post .img { aspect-ratio: 1; display: grid; place-items: center; position: relative; }
+.post .ptag { position: absolute; left: 12px; bottom: 12px; background: rgba(0,0,0,.72); color: #fff; border-radius: 6px; padding: 7px 9px; font: 600 12px/1.2 var(--body); border: 0; cursor: pointer; }
+.post .cap { padding: 12px 14px; font-size: 13px; display: grid; gap: 10px; }
+.chat { padding: 14px; display: grid; gap: 8px; align-content: start; }
+.msg { max-width: 82%; padding: 9px 12px; border-radius: 18px; font-size: 13.5px; line-height: 1.35; }
+.msg.bot { background: #efefef; justify-self: start; border-bottom-left-radius: 4px; }
+.msg.me { background: #3797f0; color: #fff; justify-self: end; border-bottom-right-radius: 4px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.quick button { border: 1px solid #3797f0; color: #3797f0; background: #fff; border-radius: 999px; padding: 7px 11px; font: 600 12.5px/1 var(--body); cursor: pointer; }
+
+.act { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kpi { padding: 16px 18px; display: grid; gap: 6px; }
+.kpi span { font: 600 11px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.kpi b { font: 700 26px/1 var(--display); font-stretch: 108%; font-variant-numeric: tabular-nums; }
+.kpi small { color: var(--muted); font-size: 12.5px; }
+.kpi.good b { color: var(--ok); } .kpi.warn b { color: var(--warn); } .kpi.bad b { color: var(--bad); }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 74px minmax(0, 1fr) 32px; gap: 10px; align-items: center; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.bar .tr { height: 14px; background: var(--accent-soft); border-radius: 4px; overflow: hidden; }
+.bar .tr i { display: block; height: 100%; background: var(--accent); }
+.panelg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+.panelg > .card { padding: 20px; display: grid; gap: 14px; align-content: start; }
+.panelg > .wide { grid-column: 1 / -1; }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding-block: 22px 36px; color: var(--muted); font-size: 13px; }
+footer .wrap { display: grid; gap: 14px; }
+footer .cols { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; }
+footer .cols > div { display: grid; gap: 8px; }
+footer .cap { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+
+/* probador */
+.probador { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: start; }
+.stage { padding: 16px; display: grid; gap: 12px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); }
+.stage svg { width: 100%; height: auto; display: block; border-radius: 12px; background: linear-gradient(#EEF3F2, #DCE6E4); }
+.verdict { padding: 12px 14px; border-radius: 12px; font-size: 14.5px; }
+.verdict.ok { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--surface)); }
+.verdict.bad { background: color-mix(in srgb, var(--bad) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--surface)); }
+.sw9 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.sw9 div { display: grid; gap: 4px; justify-items: center; }
+.sw9 button { width: 100%; aspect-ratio: 1; border-radius: 8px; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.sw9 button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sw9 small { font: 600 9.5px/1 var(--mono); color: var(--muted); }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.tog { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font: 500 14px/1 var(--body); color: var(--muted); }
+.tog[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.tog i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.shades { display: flex; flex-wrap: wrap; gap: 8px; }
+.shade { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 5px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font: 500 13px/1.2 var(--body); color: var(--ink); }
+.shade i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.shade em { font-style: normal; font: 600 9.5px/1 var(--mono); color: var(--accent); }
+.shade[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.catrow { display: grid; gap: 8px; }
+.catrow b { font-size: 14px; }
+.rut { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14.5px; }
+.rut i { width: 24px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.range { display: grid; gap: 6px; }
+.range label { font: 600 13px/1.2 var(--body); }
+.range input { width: 100%; accent-color: var(--accent); }
+.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
+.prod .vis .ph { height: 200px; }
+.pdpimg { width: 100%; border-radius: 12px; display: block; }
+.gal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.gal .gimg { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.heroimg { border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; }
+.stepimg { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 6px; }
+.bandimg { margin-top: 28px; border-radius: 16px; overflow: hidden; height: 300px; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--bg); padding: 4px; border-radius: 999px; }
+.tabs button { border: 0; background: none; padding: 9px 6px; border-radius: 999px; font: 600 13.5px/1 var(--body); color: var(--muted); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+#cv { width: 100%; height: auto; display: block; border-radius: 12px; touch-action: none; background: #E8EEED; }
+.empty { aspect-ratio: 3 / 4; border-radius: 12px; border: 2px dashed var(--line); display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; color: var(--muted); font-size: 14.5px; }
+.empty b { color: var(--ink); font-size: 17px; }
+.models { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mbtn { border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 6px; cursor: pointer; display: grid; gap: 6px; font: 500 12.5px/1.2 var(--body); color: var(--ink); text-align: center; }
+.mbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.mthumb { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; display: block; }
+.adj { padding: 14px; display: grid; gap: 10px; }
+.rutimg { width: 100%; border-radius: 10px; display: block; }
+.msgs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tpl { padding: 18px; display: grid; gap: 10px; align-content: start; }
+.tpl .txt { white-space: pre-line; font-size: 14.5px; background: var(--bg); border-radius: 10px; padding: 12px; margin: 0; }
+.tpl .txt mark { background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 3px; }
+.tpl .when { font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.olist { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+/* simulador de pedidos */
+.simul { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 28px; align-items: start; }
+.simbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.screen.wa { grid-template-rows: auto minmax(0, 1fr) auto; background: #EFEAE2; }
+.screen > * { min-height: 0; }
+.wahd { background: #008069; color: #fff; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; }
+.wahd b { display: block; font-size: 15px; } .wahd small { font-size: 11.5px; opacity: .85; }
+.waav { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(#D3A276, #CB9D7E, #C79787, #B27C50, #A9785C, #A47364, #7F5334, #784F3B, #714B43, #D3A276); border: 2px solid #fff; }
+.wabody { overflow-y: auto; padding: 12px; display: grid; gap: 6px; align-content: start; background: #EFEAE2 radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px) 0 0 / 14px 14px; }
+.m { max-width: 84%; padding: 7px 9px 17px; border-radius: 8px; font-size: 13.5px; line-height: 1.38; position: relative; box-shadow: 0 1px .5px rgba(0,0,0,.13); color: #111B21; }
+.m.in { background: #fff; justify-self: start; border-top-left-radius: 0; }
+.m.out { background: #D9FDD3; justify-self: end; border-top-right-radius: 0; }
+.m .t { position: absolute; right: 7px; bottom: 3px; font-size: 10.5px; color: #667781; }
+.m.out .t::after { content: " ✓✓"; color: #53BDEB; }
+.m .who { display: block; font-size: 12px; font-weight: 700; color: #1F7A4D; margin-bottom: 2px; }
+.sysd { justify-self: center; background: #FFEECD; color: #54656F; font-size: 12px; padding: 5px 10px; border-radius: 8px; }
+.waopts { display: grid; gap: 5px; justify-self: start; width: 84%; }
+.waopts button { background: #fff; border: 0; border-radius: 8px; padding: 9px 8px; color: #027EB5; font: 600 13px/1.25 var(--body); cursor: pointer; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+.wainput { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: #F0F2F5; }
+.wainput span { flex: 1; background: #fff; border-radius: 20px; padding: 9px 14px; color: #8696A0; font-size: 14px; }
+.wainput i { width: 38px; height: 38px; border-radius: 50%; background: #008069; display: grid; place-items: center; color: #fff; font-style: normal; }
+.catx { display: grid; gap: 8px; min-width: 200px; }
+.catx .r { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 9px; align-items: center; }
+.catx .th { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; display: block; }
+.yp { background: #742284; color: #fff; border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; min-width: 170px; }
+.yp b { font-size: 15px; } .yp span { font: 700 22px/1.1 var(--display); } .yp small { opacity: .85; }
+.qrmini { width: 84px; height: 84px; background: #fff; padding: 5px; border-radius: 6px; margin-top: 6px; box-shadow: inset 0 0 0 1px #ddd; }
+.qrmini div { width: 100%; height: 100%; background: conic-gradient(#142120 25%, #fff 0 50%, #142120 0 75%, #fff 0) 0 0 / 10px 10px; }
+.hlx { display: flex; gap: 16px; padding: 0 16px 12px; }
+.hlx button { border: 0; background: none; display: grid; justify-items: center; gap: 4px; font-size: 11.5px; cursor: pointer; color: #111; }
+.hlx i { width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #C7C7C7; background-size: cover; background-position: center; }
+.story { position: relative; height: 100%; display: grid; place-items: center; background: #142120; overflow: hidden; }
+.story .ph { position: absolute; inset: 0; }
+.story .bars { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 4px; z-index: 2; }
+.story .bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.45); }
+.story .bars i.on { background: #fff; }
+.story .txt { position: relative; z-index: 1; color: #fff; text-align: center; padding: 24px; font: 800 26px/1.1 "Archivo", Arial, sans-serif; font-stretch: 115%; }
+.story .cta { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 3; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 11px 20px; font: 600 14px/1 var(--body); cursor: pointer; white-space: nowrap; }
+.story .nx { position: absolute; top: 40px; bottom: 80px; right: 0; width: 35%; z-index: 2; border: 0; background: transparent; cursor: pointer; }
+.stand { padding: 16px; display: grid; gap: 12px; align-content: start; overflow-y: auto; background: #fff; color: #111; }
+.stand .ph { border-radius: 10px; height: 160px; }
+.stand .sws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stand .sws button { border: 0; border-radius: 10px; height: 60px; cursor: pointer; color: #fff; font: 600 13px/1 var(--mono); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.inord { padding: 14px 16px; display: grid; gap: 8px; }
+.inord .hd { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+.est { font: 600 11px/1 var(--mono); padding: 5px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.est.e3 { background: color-mix(in srgb, var(--ok) 14%, var(--surface)); color: var(--ok); }
+.canal { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.canal img { height: 18px; width: 18px; }
+
+@media (max-width: 860px) {
+  .hero, .pdp, .checkout, .ig, .act, .panelg, .probador, .msgs, .simul { grid-template-columns: minmax(0, 1fr); }
+  .pdp .vis, .sum, .stage { position: static; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .step { border-right: 0; border-bottom: 1px solid var(--line); }
+  .step:last-child { border-bottom: 0; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fan { height: 280px; }
+}
+@media (max-width: 560px) {
+  .prods, .g2 { grid-template-columns: minmax(0, 1fr); }
+  .g9 { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .g9 .h.r { font-size: 9px; letter-spacing: 0; }
+  .g9 .chip-card .name { display: none; }
+  .seg, .seg.s2 { grid-template-columns: minmax(0, 1fr); }
+  .seg.s5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .band { grid-template-columns: minmax(0, 1fr); }
+  .fan .f { width: 84px; margin-left: -42px; }
+  .fan .f .chip-card .sw { height: 124px; }
+  .screen { height: 560px; }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<div class="proto"><div class="wrap">Prototipo académico de MVP · Plan de Negocios UNSA, Equipo 3 · No es una tienda real: no se cobra nada y los datos solo quedan en este navegador.</div></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio">Mi Tono</a>
+    <nav class="nav" id="nav" aria-label="Secciones">
+      <a href="#inicio" data-v="inicio">Inicio</a>
+      <a href="#tienda" data-v="tienda">Tienda</a>
+      <a href="#quiz" data-v="quiz">Mi código</a>
+      <a href="#probador" data-v="probador">Probador</a>
+      <a href="#simulador" data-v="simulador">Simulador</a>
+      <a href="#activacion" data-v="activacion">Activación</a>
+      <a href="#atencion" data-v="atencion">Atención</a>
+      <a href="#panel" data-v="panel">Panel</a>
+    </nav>
+    <a class="cartbtn" href="#carrito" id="cartbtn">Carrito <b id="cartn">0</b></a>
+  </div>
+</header>
+<main><div class="wrap" id="app"></div></main>
+<footer><div class="wrap"><div class="cols"><div><span class="cap">Paga con</span><span class="logos" id="fpay"></span></div><div><span class="cap">Síguenos</span><span class="logos" id="fsoc"></span></div></div><span>Mi Tono, línea propuesta para Alexia · Prototipo de MVP del curso Plan de Negocios (487), UNSA · Colores de tono y tarifas de envío referenciales. Los logos pertenecen a sus marcas y se muestran solo como ilustración de los medios de pago y redes.</span></div></footer>
+
+<script>const LOGOS = {yape:'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkNhcGFfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeD0iMHB4IiB5PSIwcHgiDQoJIHdpZHRoPSI1MTAuMjkycHgiIGhlaWdodD0iMjY5LjM5NnB4IiB2aWV3Qm94PSItMzUuMTQ2IDAgNTEwLjI5MiAyNjkuMzk2IiBlbmFibGUtYmFja2dyb3VuZD0ibmV3IC0zNS4xNDYgMCA1MTAuMjkyIDI2OS4zOTYiDQoJIHhtbDpzcGFjZT0icHJlc2VydmUiPg0KPHJlY3QgeD0iLTM1LjE0NiIgeT0iLTAuMDQ2IiBmaWxsPSIjOTExN0EwIiB3aWR0aD0iNTEwLjI5MiIgaGVpZ2h0PSIyNjkuNDg4Ii8+DQo8Zz4NCgk8Zz4NCgkJPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTI5Ny43OTUsMTc3LjAyYy0xLjQ0MS0wLjU0LTIuOTQzLTAuNTMyLTQuNDQ4LTAuNTExYy03LjkwMywwLjExNS0xNS43OSwwLjU5My0yMy42NjksMS4xOTkNCgkJCWMtNy43MjEsMC41OTctMTUuNDI5LDEuMzQ4LTIzLjEyMiwyLjIzNGMtMi4yMSwwLjI1NC00LjQxOCwwLjUwNS02Ljc3NSwwLjc3M2MxLjMyNy00LjU5NywyLjYxMS05LjA1NywzLjk1Ni0xMy43MjkNCgkJCWMxLjUyNSwyLjI2NSwzLjQ1MSwzLjQyOSw1Ljg3LDMuNzMxYzEuNzEsMC4yMTYsMy4zODMtMC4wNiw1LjAyMi0wLjU0YzUuNjQxLTEuNjQzLDkuOTc2LTUuMTY4LDEzLjM4My05Ljc4NQ0KCQkJYzcuMTE5LTkuNjUzLDkuODI4LTIwLjY3MSw5LjQ3OS0zMi41MTljLTAuMDgzLTIuODE2LTAuNzA1LTUuNTgyLTIuMDU4LTguMTEyYy0xLjQ4MS0yLjc4NS0zLjY4MS00LjU5MS02LjkwNi00Ljk5NA0KCQkJYy00LjY4NS0wLjU4NS04LjM0MSwxLjIxMi0xMS4yMjksNC44MDRjLTAuNDY5LDAuNTg0LTAuODY4LDEuMjE5LTEuNDYzLDIuMDYyYzAtMS4wMjMsMC4wNjctMS43ODItMC4wMTQtMi41MjcNCgkJCWMtMC4xNzktMS42NTYtMS4zMDctMi41NjMtMi45NTUtMi4zNThjLTMuNjg3LDAuNDU4LTYuNDk0LDIuMDkyLTcuNjM1LDUuODc1Yy0wLjIzMywwLjc3NC0wLjUxMywxLjUzMy0wLjcyOSwyLjMxMQ0KCQkJYy0yLjE3OSw3Ljg2Mi00LjMyNywxNS43MjktNi41MjksMjMuNTgyYy0wLjg4MywzLjE0Ny0xLjYwNCw2LjM0LTIuNzEyLDkuNDIxYy0wLjYzMSwxLjc1Ni0xLjU5LDMuMjY1LTMuMzc0LDQuMDU0DQoJCQljLTEuNjI0LDAuNzIxLTIuNDIsMC4yODEtMi42MTgtMS40NzljLTAuMTg4LTEuNjYyLDAuMDQtMy4zMSwwLjMxMS00Ljk0NmMxLjI1Mi03LjYxOCwzLjUzMi0xNC45NjksNS43NjMtMjIuMzM0DQoJCQljMC45LTIuOTgyLDIuMDg1LTUuODc5LDIuNzY1LTguOTIyYzAuNDY3LTIuMDgzLTAuMjQ3LTMuMzk4LTIuMjAyLTQuMjgyYy0wLjc3Ni0wLjM1LTEuNTg3LTAuNTc5LTIuNDQxLTAuNjQxDQoJCQljLTMtMC4yMjQtNC40LDAuNjQ2LTUuNTE0LDMuNDIxYy0wLjEwNSwwLjI2Ni0wLjA5MiwwLjYyOS0wLjQ0OCwwLjc1MWMtNC4xMi00LjI4OC0xMC4xMDItNC40MTEtMTQuODk1LTEuMzE3DQoJCQljLTIuNTksMS42NjktNC43OCwzLjc2NS02LjY4NSw2LjE2M2MtNS4wNjcsNi4zODgtOC4yMzgsMTMuNjg5LTEwLjIzNiwyMS41MjljLTEuMzk2LDUuNDgzLTIuMjE3LDExLjAzMi0xLjE1NywxNi42OTUNCgkJCWMxLjIyOCw2LjU2LDUuNzA5LDEwLjA2OSwxMi4yMyw5LjQyOWM0Ljc3OS0wLjQ2OSw4LjE0My0zLjE3OSwxMC41OTUtNy4xNjljMC4yMDMtMC4zMjksMC4yODktMC43NjUsMC43MDYtMC45OTQNCgkJCWMwLjUsNC4wOTQsMy4yODIsNi4yMjksNy4zMzMsNS43NTNjMi4xMzMtMC4yNDgsNC4xMTUtMC45MjYsNi4wNTUtMS44N2MwLjAxOSwwLjE1MSwwLjA2MywwLjI3MSwwLjA0MSwwLjM3DQoJCQljLTAuODQ3LDMuMTE5LTEuNzE3LDYuMjM0LTIuNTM3LDkuMzZjLTAuMTcsMC42NDEtMC42MTYsMC43LTEuMTEyLDAuNzcxYy0yLjMyOCwwLjMyNi00LjY1NSwwLjY0NC02Ljk4MSwwLjk3DQoJCQljLTExLjkzNywxLjY3Mi0yMy44MzMsMy41OTMtMzUuNyw1LjcwMmMtMS43ODcsMC4zMTgtMy41NzIsMC42MzQtNS40NzEsMC45NjljMC4wOTYtMC4zMzUsMC4xMzYtMC40ODEsMC4xOC0wLjYyNg0KCQkJYzYuMDY3LTE5Ljg2NSwxMi4xMzMtMzkuNzMyLDE4LjIwMS01OS41OThjMC40MjktMS40MDQsMC44MzctMi44MTEsMC44MzUtNC4yOTJjLTAuMDAyLTIuMDIzLTAuOTEzLTIuOTYzLTIuOTM2LTIuNzczDQoJCQljLTQuNzU4LDAuNDUyLTguNzMyLDIuMTg2LTEwLjcxNCw2Ljk1NmMtMC4zMSwwLjc0NS0wLjY3OCwxLjQ2OS0wLjk1MywyLjIyOGMtMS4zOSwzLjgzMi0yLjY5OCw3LjY5Ni00LjE0OCwxMS41MDcNCgkJCWMtMi40ODEsNi41MTMtNS4xNDEsMTIuOTUyLTguOTg5LDE4LjgxMmMtMS4yNTEsMS45MDktMi42MzcsMy43MTItNC40NTgsNS4xMjFjLTEuMDUsMC44MTQtMi4xODIsMS40NDktMy41NjMsMS40ODYNCgkJCWMtMS45MTgsMC4wNTItMi42LTAuNjExLTIuNTI0LTIuNTQ1YzAuMDU3LTEuNDMsMC4zNTUtMi44MjYsMC43MTctNC4yMDdjMS41MjctNS43NzQsMy43NDktMTEuMzE5LDUuNTE1LTE3LjAxMQ0KCQkJYzAuOTE0LTIuOTM4LDEuODkyLTUuODY1LDIuMDA2LTguOTg1YzAuMDQyLTEuMTg2LTAuNDA3LTIuMDgtMS4zNjMtMi43NjVjLTIuMzk2LTEuNzE1LTUuMDcxLTIuMTk4LTcuOTExLTEuNjcNCgkJCWMtMi4yMDgsMC40MDctMi45ODUsMS41NTUtMi40OTMsMy44NTZjMC40NDUsMi4wOTYsMC4yMDksNC4wMzctMC42MDYsNS45NzFjLTAuNDM0LDEuMDI4LTAuNzk4LDIuMDg3LTEuMTcxLDMuMTM1DQoJCQljLTIuMjE2LDYuMjI3LTUuMDI0LDEyLjI1Mi02LjI1NywxOC44MDljLTAuNzA4LDMuNzY2LTEuMjI3LDcuNTM0LTAuNTY1LDExLjM2YzAuNzgzLDQuNTA2LDMuNjc2LDYuOTM5LDguMjQsNi45NzkNCgkJCWMxLjU5MiwwLjAxNCwzLjE0Ny0wLjIwNiw0LjY4MS0wLjYyNGMzLjk3Mi0xLjA4LDcuMjgxLTMuMjMyLDEwLjI1NC02LjU0N2MtMC4wNjEsMC40OTgtMC4wNTMsMC42OTMtMC4xMSwwLjg2NA0KCQkJYy0xLjc5LDUuNDQ1LTMuNTk2LDEwLjg4NC01LjM2OCwxNi4zMzRjLTAuMTg3LDAuNTcxLTAuNTI4LDAuNzM2LTEuMDQ2LDAuODkxYy02Ljc1OCwyLjAyOC0xMy4wNyw1LjAxNS0xOC45NDMsOC45MTcNCgkJCWMtNy4yMTgsNC43OTMtMTMuNTE0LDEwLjQ4NC0xNy41MzksMTguMzM3Yy0yLjc5Miw1LjQ0NS00Ljc4NCwxMS4wOTUtNC40NjcsMTcuMzQ2YzAuMjg0LDUuNjI1LDMuNDY1LDkuNTY5LDguOTM4LDEwLjkyNA0KCQkJYzcuMDg3LDEuNzQ4LDEzLjQyLDAuMDY3LDE5LjA4OS00LjM4YzUuMTI0LTQuMDIxLDguNzk3LTkuMjM2LDEyLjAxOS0xNC44MDdjMy44LTYuNTY1LDYuODA0LTEzLjUwNiw5LjUzLTIwLjU1OWwwLjA5Mi0wLjI0NA0KCQkJbDEuODU4LTQuODg2bDMuMzAxLTAuNjY3YzAuMDk5LTAuMDI3LDAuMTk5LTAuMDQ3LDAuMzAzLTAuMDY4YzEuNDA2LTAuMjgzLDIuODEyLTAuNTY4LDQuMjE3LTAuODUNCgkJCWMxMy42NS0yLjc2MSwyNy4zMDQtNS40ODksNDEuMDcyLTcuNTk0YzAuOTY2LTAuMTQ4LDAuODg5LDAuMTE2LDAuNzA5LDAuODQ3Yy0wLjQ3NSwxLjkwMy0wLjkzNiwzLjgyMy0wLjc1OCw1LjgxNQ0KCQkJYzAuMTIxLDEuMzM1LDAuNzMyLDIuMTE5LDIuMDQ5LDIuMjYxYzMuNzA3LDAuMzk0LDYuNzM0LTAuNzUzLDcuOTUyLTQuMjA2YzAuNjQzLTEuODE2LDEuMTcxLTMuNjY0LDEuNjQzLTUuNTI3DQoJCQljMC4xNTktMC42MzYsMC40MzMtMC45MjIsMS4xNDktMC45OThjMi45NDgtMC4zMDksNS44ODUtMC43MzksOC44MzEtMS4wNjljMTQuNTkzLTEuNjI5LDI5LjIyMy0yLjg1MSw0My44NTYtNC4wMjUNCgkJCWMyLjI5OS0wLjE4MSw0LjYxNy0wLjI1Myw2Ljg2Ny0wLjg2NGMxLjM1Ni0wLjM2NiwyLjQwMi0xLjA3OCwyLjc1NS0yLjUwNWMwLjI0OS0xLjAwNywwLjQ3Mi0yLjAzMSwwLjU2NC0zLjA2MQ0KCQkJQzMwMC4zOTUsMTc4Ljg0LDI5OS41OTQsMTc3LjY5MSwyOTcuNzk1LDE3Ny4wMnogTTI0Ni42MDUsMTU3Ljk3NWMyLjEzMy03Ljc1NCw0LjEyMy0xNS41NTIsNy41ODQtMjIuODU4DQoJCQljMC44OTMtMS44ODUsMS45NzktMy42NiwzLjQ2My01LjE1NmMxLjA5NC0xLjEwMSwyLjM5Ni0xLjc4NSwzLjkyNi0yLjA1NGMxLjg4MS0wLjMyOCwzLjIzMiwwLjM5OCwzLjk3OSwyLjE2MQ0KCQkJYzAuMzk0LDAuOTMsMC42MzEsMi4zOTUsMC42MDgsMy45OTJjLTAuMjI5LDQuOTE2LTEuOTA4LDkuNjk2LTMuOTcyLDE0LjM2NGMtMS4yMjEsMi43NTUtMi42NjcsNS4zODgtNC42NDMsNy42ODUNCgkJCWMtMS43NjYsMi4wNTQtMy43NTcsMy43ODQtNi41OTcsNC4xMjJjLTEuNDM5LDAuMTctMi43MzktMC4xOTgtMy45MTItMS4wNjVDMjQ2LjYwOCwxNTguODQ3LDI0Ni40NjksMTU4LjQ4MiwyNDYuNjA1LDE1Ny45NzV6DQoJCQkgTTIyNC4zOTUsMTM0LjE4N2MtMC4xNjcsMy41MDgtMS4yNjEsNi44MDEtMi40MzksMTAuMDU1Yy0xLjU1Niw0LjMwNi0zLjI2Miw4LjU1My01LjQxMywxMi42MDQNCgkJCWMtMC44ODcsMS42NzEtMS44NzIsMy4yNzktMy4yMzgsNC42MTJjLTAuODk4LDAuODc0LTEuOTAyLDEuNTY3LTMuMTkyLDEuNzE4Yy0yLjI3LDAuMjY2LTMuODI0LTAuNzE0LTQuNDgxLTIuOQ0KCQkJYy0wLjgxNi0yLjcxNy0wLjM4Mi01LjQzMSwwLjIzMi04LjEwNWMxLjQ3NS02LjQyMiwzLjg5Ny0xMi40MDEsOC40NDctMTcuMzMxYzEuMzExLTEuNDIzLDIuNzM0LTIuNzE3LDQuNDUtMy42NDUNCgkJCWMwLjUwMy0wLjI3MSwxLjAzOS0wLjUxMywxLjU5MS0wLjY2N2MyLjU2Mi0wLjcwNywzLjk1MiwwLjMyNSw0LjA0MiwyLjk2OEMyMjQuNDAyLDEzMy43MjQsMjI0LjM5NSwxMzMuOTU2LDIyNC4zOTUsMTM0LjE4N3oNCgkJCSBNMTU5LjExOCwyMTIuNjc0Yy0yLjgzNyw2LjUyMy02LjIzNywxMi43MTItMTAuOTM3LDE4LjEwOGMtMS45NCwyLjIyNC00LjE2NSw0LjExOC02Ljc1LDUuNTQ2DQoJCQljLTEuMTc3LDAuNjQ3LTIuNDc5LDEuMzg2LTMuNzksMC41MDhjLTEuMjU5LTAuODQ0LTEuMTM2LTIuMjk0LTEtMy41OTdjMC41MS00Ljg5NywyLjU3Ny05LjEyOCw1LjY0NS0xMi45MjQNCgkJCWM0LjkwMS02LjA2NywxMC43ODYtMTAuODM5LDE4LjA1OS0xMy43OTljMC4yODQtMC4xMTYsMC41NzUtMC4yMTYsMC44NjgtMC4zMTVjMC4wNjktMC4wMjQsMC4xNDktMC4wMTMsMC40MTQtMC4wMjcNCgkJCUMxNjAuODk4LDIwOC40NTIsMTYwLjAzMiwyMTAuNTczLDE1OS4xMTgsMjEyLjY3NHoiLz4NCgkJPHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTI4OC4zNSwxNDcuNjk4bDAuMzctMS43MTJsMS45MTEtMC4yMDRjNS45NTMtMC42NzcsMTEuMzI0LTIuODYyLDE2LjExNy02LjQ4DQoJCQljNC42OS0zLjUzNiw3Ljk4NC03LjkyNiw4LjkwMi0xMy45MTljMS4wODQtNy4wNjMtMi41MDQtMTIuMzg3LTkuNTE5LTEzLjY3N2MtNC4yMzUtMC43NzktOC4wOTEsMC40MTItMTEuNjM1LDIuNzA5DQoJCQljLTQuMjc4LDIuNzc4LTcuNDE2LDYuNjA4LTkuNzM0LDExLjA4M2MtNC4zMDYsOC4zMTItNi4xODIsMTcuMjY0LTYuNzU1LDI2LjUzNGMwLjAzOSwyLjE3NiwwLjIwMiw0LjMyNywwLjc0MSw2LjQyOQ0KCQkJYzEuMTkzLDQuNjM3LDMuODU3LDcuNzc5LDguNzg0LDguNjk1YzcuNTEsMS4zOTYsMTcuOTE3LTMuNTQzLDIxLjQ4NS0xMC4zMzdjMS4yLTIuMjkxLDEuNzk5LTQuNzY5LDEuMTE4LTcuMzcxDQoJCQljLTAuNTYtMi4xMjYtMS45ODMtMi42NjItMy44NDctMS40OTdjLTEuMjI2LDAuNzY5LTIuMTE2LDEuODk0LTMuMTE4LDIuOTA2Yy0yLjY5NCwyLjcyMy01LjcxOSw0LjkzOS05LjU4Niw1LjY4Mg0KCQkJYy0yLjU2NiwwLjQ5Mi00LjY4OC0wLjg0OS01LjQwNi0zLjM2Yy0wLjQ3OS0xLjY5Mi0wLjI4NS0zLjM1OSwwLjA2OS01LjAzOEwyODguMzUsMTQ3LjY5OHogTTI5MS40NzYsMTM1Ljg0DQoJCQljMS41MDMtNS4zMDgsMy41NTktMTAuMzIxLDcuNjMyLTE0LjI1YzAuNDEyLTAuMzk3LDAuODg0LTAuNzQ5LDEuMzc4LTEuMDM1YzIuNTEtMS40NDMsNC43NzYtMC4xMDcsNC43OTQsMi45MzENCgkJCWMtMC4wNDYsMC42NDQtMC4xMiwxLjQxNy0wLjQyLDIuMTI4Yy0yLjQzNCw1LjcxOC02LjUzNiw5LjQ3My0xMi43MTksMTAuNzc2QzI5MS42MTcsMTM2LjUwMiwyOTEuMjg2LDEzNi41MTgsMjkxLjQ3NiwxMzUuODR6Ii8+DQoJPC9nPg0KCTxnPg0KCQk8cGF0aCBmaWxsPSIjMDBDQ0I0IiBkPSJNMjcxLjcwOSw2MC4wNTRjMCwyMS43ODgtMTguMzk1LDM5LjQ1LTQxLjA4NiwzOS40NWMtMi40MTYsMC00Ljc4Ny0wLjIwMS03LjA5Mi0wLjU4NA0KCQkJYy0xLjEzOC0wLjE5LTIuMjYzLTAuNDI5LTMuMzY1LTAuNzA3Yy0xLjE5NC0wLjMwMS0yLjM2Ny0wLjY0OS0zLjUxNS0xLjA1Yy0wLjk0OS0wLjEyOC0xLjg1NSwwLjExOC0yLjc1MiwwLjY2MQ0KCQkJYy0xLjYxMiwwLjk3Ni04Ljg5LDUuNzE0LTEwLjc0Myw2LjZjLTAuNTQ3LDAuMjU2LTEuMTE4LDAuNDIyLTEuNjg5LDAuNTM2Yy0xLjAzMSwwLjIwNi0xLjc2MS0wLjU2NC0xLjgxOC0xLjc4Mw0KCQkJYy0wLjEwMi0yLjA5OCwxLjQ5Ny0xMi43NzYsMS40MDEtMTQuMTc4Yy0wLjEzMS0wLjk2LTAuNDktMS43ODgtMC45NTktMi41NDljLTYuNTU4LTYuOTk0LTEwLjU1LTE2LjI0NS0xMC41NS0yNi4zOTUNCgkJCWMwLTIxLjc5LDE4LjM5My0zOS40NSw0MS4wODMtMzkuNDVjMC4yMTgsMCwwLjQzNCwwLjAwMiwwLjY1LDAuMDA0YzEuNTA0LDAuMDIzLDIuOTg2LDAuMTIyLDQuNDQ2LDAuMjk2DQoJCQljMi4wNzUsMC4yNDYsNC4xMDIsMC42NDEsNi4wNywxLjE3NWMwLjAyNSwwLjAwMywwLjA1NiwwLjAxNSwwLjA4MywwLjAyYzcuMjI1LDEuOTcxLDEzLjY0Niw1Ljc5NCwxOC42NTcsMTAuOTA1DQoJCQlDMjY3LjQ2LDQwLjA2OCwyNzEuNzA5LDQ5LjU4MSwyNzEuNzA5LDYwLjA1NHoiLz4NCgk8L2c+DQoJPHBhdGggZmlsbD0iIzkxMTdBMCIgZD0iTTIzNy45NTksNzkuMTE1Yy0wLjM3MiwwLTAuNzUxLTAuMDkxLTEuMTAzLTAuMjgzYy0xLjEyMi0wLjYxLTEuNTM3LTIuMDE1LTAuOTI4LTMuMTM4bDE2LjA1LTI5LjUwNw0KCQljMC42MTItMS4xMjMsMi4wMTYtMS41MzgsMy4xMzgtMC45MjVjMS4xMjMsMC42MSwxLjUzNywyLjAxNSwwLjkyOCwzLjEzOGwtMTYuMDUsMjkuNTA3DQoJCUMyMzkuNTc1LDc4LjY3NywyMzguNzgsNzkuMTE1LDIzNy45NTksNzkuMTE1eiIvPg0KCTxwYXRoIGZpbGw9IiM5MTE3QTAiIGQ9Ik0yMjEuMDgxLDQ0LjI2OGMtMC45NjMsMC0xLjg5NiwwLjA5My0yLjc2NywwLjI3Yy0xLjQ4OCwwLjMwNS0yLjgxLDAuODI4LTMuOTI1LDEuNTU2DQoJCWMtMS4xMjYsMC43MzEtMi4wNTIsMS42NzgtMi43NDgsMi44MTNjLTAuNjk3LDEuMTMyLTEuMTM1LDIuNDE2LTEuMzA0LDMuODE0Yy0wLjE1MywxLjI1Ny0wLjEwMywyLjQxOSwwLjE0NSwzLjQ1Nw0KCQljMC4yNTMsMS4wNTcsMC43NjYsMi4wNDEsMS41MjIsMi45MjRjMC43NDIsMC44NjgsMS43NTUsMS42OCwzLjAxMSwyLjQxN2MxLjIzNywwLjcyOCwyLjc4MywxLjQxNCw0LjU5NCwyLjA0MQ0KCQljMS43MzMsMC42MjIsMy4yMjEsMS4yMDUsNC40MTksMS43MzJjMS4xNjksMC41MTcsMi4xMDQsMS4wNTcsMi43ODUsMS42MDdjMC42NDcsMC41MjQsMS4wOTcsMS4wOTcsMS4zMzQsMS42OTkNCgkJYzAuMjM5LDAuNjA2LDAuMzA4LDEuMzQyLDAuMjA1LDIuMTg1Yy0wLjA5NiwwLjgxMS0wLjM2MiwxLjUyMy0wLjc4OCwyLjExOGMtMC40MzEsMC41OTctMC45OTEsMS4wODctMS42NjYsMS40NTMNCgkJYy0wLjY5MywwLjM3MS0xLjUwOSwwLjYyNS0yLjQzMywwLjc1MWMtMC40NjQsMC4wNjItMC45NTIsMC4wOTQtMS40NSwwLjA5NGMtMC41MTQsMC0xLjA1NS0wLjAzNC0xLjYwNi0wLjEwMQ0KCQljLTEuMTQ2LTAuMTM4LTEuNzkxLTAuNC0yLjc2Ny0wLjc5OGwtMC4wOTMtMC4wMzZjLTEtMC40MDYtMS42NDUtMC45NjEtMi4zMjUtMS41OTJjLTAuNjk4LTAuNjQ1LTEuMjMzLTEuNDM2LTEuNTk4LTIuMzUzDQoJCWMtMC4zNjQtMC45Mi0wLjUyMy0xLjk5LTAuNDcyLTMuMTg3YzAuMDczLTAuNjQyLTAuMTEtMS4yNzMtMC41MTctMS43ODNjLTAuNDEtMC41MS0wLjk5Ni0wLjgzNS0xLjY1MS0wLjkxNg0KCQljLTAuMS0wLjAxMy0wLjIwNS0wLjAxOS0wLjMwNi0wLjAxOWMtMS4yNDUsMC0yLjI5NywwLjkyLTIuNDQ3LDIuMTM5djAuMDA1bC0wLjAwMSwwLjAwNmMtMC4xNiwxLjY4NC0wLjA0MSwzLjMsMC4zNTUsNC43OTgNCgkJYzAuNCwxLjUyLDEuMTIzLDIuODk0LDIuMTQ2LDQuMDljMS4xODksMS4zOTEsMi4zMjYsMi4yODQsMy43OTcsMi45OTFjMS41ODEsMC43NTcsMy4xMTQsMS4zMiw1LjQ2NCwxLjYwNQ0KCQljMC42NjQsMC4wODEsMS4zMjQsMC4xMjIsMS45NTgsMC4xMjJjMS4wMjksMCwyLjAzMy0wLjEwOSwyLjk4My0wLjMyMWMxLjU0Mi0wLjM0NSwyLjkyMi0wLjkyLDQuMTAxLTEuNzEzDQoJCWMxLjE4Ni0wLjc5NSwyLjE2OS0xLjgwOCwyLjkyMS0zLjAwOWMwLjc1NS0xLjIwMywxLjIzLTIuNTgxLDEuNDE2LTQuMDk0YzAuMTQ0LTEuMTgyLDAuMDk0LTIuMjktMC4xNDYtMy4yOTkNCgkJYy0wLjIzNC0xLjAwMS0wLjYxMy0xLjkxNy0xLjEyMi0yLjcxOWMtMC41MDUtMC43OTMtMS4xMDYtMS40OTktMS43ODktMi4wOTRjLTAuNjc1LTAuNTkxLTEuNC0xLjA5NC0yLjE1Mi0xLjQ5NmwtMC4wMDctMC4wMDMNCgkJbC0wLjAwNi0wLjAwMmMtMC44MDItMC4zOTgtMS43NDUtMC44MjgtMi44MDctMS4yNzhjLTEuMDU4LTAuNDQ4LTIuMzAzLTAuOTQ0LTMuNjk2LTEuNDcyYy0xLjQxNC0wLjUxMS0yLjU3LTAuOTg2LTMuNDQ2LTEuNDEyDQoJCWMtMC44NTctMC40MTUtMS41MjYtMC44NDMtMS45OTEtMS4yNjVjLTAuNDMxLTAuMzk0LTAuNzA5LTAuODE5LTAuODMxLTEuMjYyYy0wLjEzLTAuNDcyLTAuMTU0LTEuMDM3LTAuMDc3LTEuNjc5DQoJCWMwLjE2Ni0xLjM3MiwwLjg1My0yLjM4OCwyLjEwMy0zLjEwNmMwLjk1OC0wLjU1LDIuMTUzLTAuODMsMy41NS0wLjgzYzAuNTY2LDAsMS4xNywwLjA0NywxLjc5NCwwLjEzOA0KCQljMi41NTUsMC4zNzksNS4yNiwyLjgzNCw1LjIyNSw1Ljg4NmMtMC4wNzMsMC42NDgsMC4xMTQsMS4yODQsMC41MjUsMS43OThjMC40MTMsMC41MTgsMS4wMDcsMC44NDgsMS42NzEsMC45MjgNCgkJYzAuMTAzLDAuMDExLDAuMjA3LDAuMDE5LDAuMzExLDAuMDE5YzEuMTc1LDAsMi4xNzgtMC44MDcsMi40MzUtMS45MTVsMC4wMTktMC4wMWwwLjAyNS0wLjI0OGMwLjE3LTEuNjM2LDAuMDMzLTIuOTM4LTAuNDU2LTQuMzU5DQoJCWMtMC40MjgtMS4yMjktMC43NzYtMS42ODctMS40MTgtMi41MThjLTAuMDg5LTAuMTE0LTAuMTgxLTAuMjM2LTAuMjgzLTAuMzY5Yy0wLjgxMS0xLjA2NS0xLjY3Mi0xLjc5Ny0yLjk3MS0yLjUyOQ0KCQljLTEuNTExLTAuODUxLTIuOTkyLTEuMzQxLTQuNjY3LTEuNTQzQzIyMi40NTUsNDQuMzExLDIyMS43NTQsNDQuMjY4LDIyMS4wODEsNDQuMjY4TDIyMS4wODEsNDQuMjY4eiIvPg0KPC9nPg0KPC9zdmc+DQo=',plin:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGMAAABjCAYAAACPO76VAAAACXBIWXMAAAsSAAALEgHS3X78AAATAklEQVR4nO1de2wcRxn/5nKO7cTOXfNsSR07VKWlKbFrCVVAm1z/KAiktka8WoqIQUK0AkQq/qlEVYIAVQhQUwUJ9Q/URKgiolKxSSpAlajThCJQSZwHfT/Ocdrmnbskfts3aPZmZ7557t7dnu0k/aJVzruzs7Pfb77nfLtLKKUwn4kM7+8AALblACALAF1ouOx3Bv09BAB5/rsAAIPo/0Ha1l2Y1/c638Agw/tznPFs25hw90McmAG20bbuwYT7r4nmHAwyvJ/N9h6+5bSZXm8a4sBsp23dA3PDAUlzBgYZ3s9UzGYOwmwC4CIGzHYOTL66LmqjWQeDDO/v5SB0zuqFK6MdcyEtswYGB2ELALTPygWToT1szLMFSt3B4AZ56zyXhCjqZ9Jcb/VVNzC4YWY6+J66XGD2qcgmFW3r3lKvK9cFDDK8v4cDMR8Mc9J0EAB66+EWJwrGZSgNPnqItnVvTbLDxMDgrmrfJWaga6V+LiWJRPapJDrhamngCgMCuAYY4BOxZqpZMrjL+lQSg7mEiRn3XK12pCbJIMP7t38IREAZLiG9tXRStWRwIDbVcvHLlL5F27q3V8XTasD4EIhI+iJt6+6r9KSKwSBHuY0gSY37sqSqbEhFYKSGDjiBoPqvD8FigHRVkkKJDUYqP9gVuK/EFVWjfoi+l16p4BzkEhIrDonlTS3IH8wSIH0ESIZQAnIDtBEAYwuPy3OC/VcOdfIkaSyK59pS2A4U2oNprmwq8wOGQ8h4BBCEbVRwrhBgNpHh/ZvjNIxUU+m3D6lBXQT/KLH0F5wjFJbyN5ArQpXFsh9eMBreOpzl1RaBnXBPZK0PbDN0cFzAENSTDdBLn/bQtu6c7y6i1JSSBldthGovhOoBrLoASIloNkOqt7JKA7W9ot4uK9oYpa6ckrHwzSMMxRdsx5zz1jKjJU9Nl1eRGv5baU8uO0lh6qrD5V25JYOS7aZ3hAy11auytbUYbSEFoTQhaeHnhBIm+60Xf2aVMrwOwEpWyWh8/RVptKndaFOPnQhbhPtFS22GU82QA5YWfkxvQy8PQ7/WZsztkkFhi3BhQXdnQZnVYitZ7AKos12RDEDSBBZp4X2obSCwM5eBPbFKhyEZja++2ks8aXGvtnC4tdSwF9QqMbq9AEVSyr10NTZDrqkF8tMT8MLEBSjQGeOSG/Jp+M3fm2H9iQXB37tumIIffW4MhrIl3+hnmwzpMMBoeuW1fOUrdpprKntXm9mAITQSlBCQp1a0wTdbloruiqUZyJ18EwanRsW+zuML4PkdLZCZUKXnaKYEn/zuBSg0zRvj8wRt61a8K0VNNf3vtRyhpN000ObmisSJSy1pakhVRaqLGxp9oZoogVxTqwIEo0xqAfQt/6h0AgDgB/9uNIBgtKaYgrtfb0iepdVTLy/gEKSAQSjptdmHSJsBOoNN76hsh5G+1+0DuEAp/97YtNh61+3phaIv9n97we0g+o7NAWV4nbEJRvPhN7KEkk1xpMJwU0vEBAksQZ5VYhyggAUUJ0njXvSooXmkokJSlmkFGISSHldc4Y83HJnZklstyaSiHn1b1BcoRsRKWJq23TppbVNspPCHTvuxOaSN/GEgHQzo0Znq3mQqRM3KopkMDgkAC8ONlIjp3nqJ98vav7hmBr5z11jA/JCY8b5z08X5KBmAVVVa7KKkgipAYvklOgJqHC9HjlT8pEDEEcb9kOH43HKb8LhPOhhwwZlBOyYBU4EU3H40HfTzYsd0/FubfeoJ1zwCMFoOvN1DqgxrAx4JLkNZ56N9ZTMQ6nQuMpSIvK0VFObuso4ZaHECPG4vKAc9+EUI7F0zfSnEh+JRuVAycsjZj3G+FHebjMgEOYHsghRsaG2G9c2NWsBI4dD4BOwZGQ3iBQUUwVokJf5oM5CI4CzWkBJYm26AexZnoFCahj+PFaFAq5OObGoB9DRnoauhGboWLgr2sYBzcGoM+sYKkJ+u3Q6xxybYMyABGKREKixPlIz/5bXL4BvLWmHJghTsuzgW7BuanA62DS1NcFtLc2Rvu89fhG2nC/Di6EigaoJAVJcS32gC/ktAHl26Ch7NrhLHHy/NQO+ZIegbV5OljMF9y68ru8c8iGRMHpwcDSL7XGMrbGxsMa7H9rE6pcez18KOkTOwuXAMCiUzE1AB5YIiOHbjrS+/W5VlW79oIfzzptW1DEKhX5w8Az8/ebq8S0kKUnhk5Qp4ZPly63kNbx4pg0YAOhub4L/XXm+0YYzOHjskonw24/PX3BwEjrXSnomLkDv5Ri29BAtPqSUvv9sVej6VbtkEbgTTj1cug19fvVJ6VXJBw5sUC91fxmeWt7IRY/od7Bjvp6thUSJAAJeU3sXLauki0EwpoKQDhBtppjfsW1TGUNL5mRI89sE5WHf4KKw+mIf73jku1JmNvrf8Kri7tUW4tsqah4tQPOKdIMgFjkP9Y0V4qHAs2Njs99Hm1pXVwVCmDEuNpAlF9iK2siJ8OvqZdHh0Eu59+wQcneDGk1DYfW4UdhVG4cn2FXD/slbreb/6yErY9doIEOQMeL29MHKPCkjCLAGJdlIYAFsvnBR/s9/bl7bDJocEdDZE28YI6pKSUYpe0VOOl/jmoQffPQ3D4zPW9MYD+VOwuzhiPXnNwjTctaRFmfFeNaWsoUSQUIFuGpqeVIAIiRnqYm2G2kcdKUKhwxV5Ry63enr+3fELcHhkSjLSkgJ57P1zzvPvXtISPwKPC4gYsx9c5rLaiHlMAxHqqgbqSOmZVOsqnpFfgki78fSpEZQaseecDo1MweExu5++vnmhrB6J0vNi5TCeZIg+HZSfcccOeO0kaUoxmxHJcFvqnP+zETPaRy5OyZyTljTEoDAbYqNPNDcq7XzMIxQD4uaQHK8f3MFJt4NRR2KSARkpHTFT5zgxaKFAPYFdNSnr2LRs5F3U0dCA0uM+IgogTkqg0mRgvI5qSsnCWoy4NXVeCgsQHN1GpcNLUn0Vp92cWbOwIaaaAjTv4wIy/5JWaTwolbmuwaJ16ghjCSKTinNOaoqjOOUuEhCxhnc8PJNFaSQQ0lbMy1Q6pA2jFznOcowRlbgLb1zECTZQmI5c4I+Cw/S4l3jsEAAS0ZRQUEYwnygNFmmIEzupP1TKpKUaIHgtA4PCs6vZtJsph0YmkT3wDQhJoXfg8Qz4XBGzGQfVio6IdIhSAG2/+ZsXN3iLC7Ahvb21yXnr56epZg/sFCcwBC2HNQ9pkMUZBcM4O6vNLUbeQV9Y1uSs+MAFBLctsYOx78I4Bx4lC12EnIPIwoX5S4WUUZgMHqnQI3HPzT24ejGarYhJSEoYEEyKbPTc2TE1mIvypiIyAgKOCqL62SYmGQN6IYB3U6Jp92g/nV0IX1/VbKgmnGZ5uM2eKGS0++xYvNgBK7HIwgWIJR1zJD+DpjcVkm0/kd6KTFW4aduNmaCfP54Y5UacinN/e0MGPpNptJ77x1MjMMwyvcFqn1rgYB9ruLQexUbkoHjdcn58dsWnkA4eJ6bkJ+Cp6ofwILqBcr1B9Bza9vEl8EDbInju9Ljo575VzdDWZHdpWSrl4XyBq51yYQGBaJc1XAePZjIvkIjoa7ajkWANnFAyaIivbRSy+AOgQlFe15KGdS32FThMwxMzcP+rp+H8FEXgh1FBvFKdo5NTznZDU5PltiRS1oz7rTOx17hC6sSdy5k3VQRsyCNzVDFEvUJiqmzDgZNweGRaur7IeD99yp4T2ndxXHKNAuwqXgykS6e9o6NBkUTI6IKlDQYNKgwMa1znCF5rEVQUEkr6sKEVs8ISY+Bl2aiU9UvnpoLtvCP/xBaennxvBG75z0n4/usFKE5R1fUVgSPA0fEZuP+NU2Vbwom5v/e+dRzCiRQwZYbCZ985BofHJ0S7vSOj8JXh98TfrN+DE+PwszPqAhJj6LdPDfPyG7tTMDBxAZ64YJ7HFp5qoEEIn8+4+m9newkl9gdkPOL6qaVpePZWu0f0wyMXYecH41wD0iAqX7ckLao99hUm0fMYsgqk7F2j/0PrbNlHuYgq54C+Dz/j4dhva6/1U2e6Q9ZNBe6tg+M6KIh8crHzvYmyN8STgiw7+9LZKfHgSzkrIqsGRRlnOVci6wMJ/yXsh9wX7BFtQ4Mf3oeM3qULiPoAWx9oPwFcYFpPKoYvMQ7U1AefvypPKBlSAsCSZdNtRoRRxQGWYgMABV5avkg9bqorRZXic9F1AY1PtnD1EWN61RcN8TZp+fRI4FUhu6HkoNCgsM2IKEhQGI5sDEFMVCNiDRDeRl7bwlzMfBdjrQBa2gHqQ7GfdXWpxEvC8CMBg9YVPXCtAPqvgCNtUaukAyJSJWaKQtlHQfVs0KKVdlX5v5P5qJUmcfJZTryCUvdkuwkGAI838Mqcs1oEeVou0spsogARo7AmBlXm6spJYSaSZH3tj2hSZvxWWmtUH1XVj9+WIJ7PIEH2Vm9LtL+QaxUxXcqZE2nAw/UG+XQtEc9pUMoNqVi1IryIGRTDrJhTZNDV1S4tdhY/7YY84i7KUb3JiqRIebEkshmAbIZqqJX1C6WNfUivnJ9R7IUqIbotkTduqqs40qGpFKxqqKlqdKWjG3YpXXohROJoDOkvlRRgHLuntUCEFxQjfU4B/nWqBL9/R00/HBsrweYDPCq2AkJUBuHCBQvzdYCI3gawUwHyb72NRn6vymxdB8EwXreqPJTf9uyI5hCa5HyoHgdtOCgL2+CgCgV6VIidGWg5AzNn0GcJAsU1fe3i9peY4bC+XUd9DlxfqzCMNmgGHRt7QGpCd1HlDJaeiqq2wKWaPJ6V1ZArqgrPerdLG2NRN4b0VERbba85Up9SNzwp1V7IeiN9sUhTSejmVQ9HBnTYn1f0ua6abOpLGbPF5QWVcSZoKphGO8x4BYRElFXR9RJJ/Q0Jim5324xwhlvc1vB2hctoRtw68wF06YhBhnuqnxLDXdWvq7m5aryRGFmlwgADqyR7nKG2wx6RGkdgQCzqymCCLyq2S4s5u10sw9f0ABg5ERIx4kO+V6sKMNqfGe8yVY/qcYicFc4fgR0QXbQVdeUK3FyqSmlhI70/ze12Mj5iEiRPm30vHMZBX9amx/WBlWMtnM+0BHaWbKgMtPSgTAveVOfeyXwjsAvPoagPtGAogso6hdIxqD/qZfU46MsJmxDelNVm4OScaSvsOSFVOvj1ItIQMWZmpN0wya3MYnhUUDWWRf2lLTbCWdsuJTDTvCiCpEbJL+kG2hUV6x6WoVpMb0dnBtGZH0lusF3MV/bq16heqHrivA9dZm0hlAw97aG7vOHAzPUG0ZNubwyKIQU44afNens07ugngpyS4rM5ldETcb+AGYCxduckAyKjB2xWb8rISemAVcEoRX1pAMbIqCZiap3XrOlqe/RX3/kolIwt4kLaapvu7obt/DkjfehIJfnsRo22tWpQPGOIKrrw0EH9TWtRlFq7c5I9erxRX1jBKosgt9Ve9+qQAo/OTX6NvwI3NcEJ4KBiXDuBKaWgp9gDQCrIkVX1UUyd6++lOnVRlwghPoWf+Kn4o7wp/kYXO4miNoiOQOfMfa+QfOOs/R5q+l4fC/qy5m4eRYVpbb7PO9bEbF6dqX7jrPnDiWpuCjn8cl1Crje4kzkWmGI6U/7JWN00ngMhPcg/VlLbFywpgbysxjMXhKQzhRdgoroVLpZKWp4wWfJFaIaLhH7XPIg91doInVIAFKFprtBhyXCWYXqUGNWO4qw6kGQZU7VEeMYQsbrHArrYXxuLIqam+lTGSsbrmwKEHC5nahQ4nptSANIkzwiFTUpELTmvac2RFPlXKmMHdHEolf9aYx6A7qGAVZNmK8RaMCoENoqK0WAROPbZHgMoVJalSJOSnqo9eeQ6w7PE0s/Xryv+XGgUpfmFepm6oiwlEhYMyJy0NqgwJa4pIItUiBYEFNBCCaTaFdx+GzpPhvwxyC1VfrUa3qtyaAgIbKZrkgchpMCbyn+1Mc8uJGY/6PbCJhnIhhDEfqtUWHSybi+qmeU6ODGz7vb9zusVAehPmbdUWnNL3YAA0Ep12v803kuAPBXJB70MBwTzhyhQBmyWEtqJy1wMo+8rmYGoUpoYpTWslxT6HVmeY/RZBEK3UkK3zqztTMRAR5HxMRO+/LqVANmon2t874jQHTT43isdOPqlRVbXbvVfzndxcHJAoIsS2gWEtksbFYPRMcCpqHYqRR2AqyBMX7d+VkCQ7HR8Gq79mfEcz1t18S3Dg5tBxnzmhQ19ubmqwV7z13MhODkKNAcp2qmCU00hm09aPO3C66ZoPwDtm/zYzVV9WD0JqvpL+UnSqudPd1BCe5gjEai32I97cWam9ErF2OD0UzaxCPRN3HBTzUFbrTQvwMC04h8nudTQHCXAVNpGPzh2tcbsBYCMl9h7xiihgVQzAMbX3Rhr9W02ad6BYaOle9/vAEI7ODhZCjTL7Y9L7zM7xv5mzkSegTC6/vpZ1f8VEwD8HyRLNgUaYMSXAAAAAElFTkSuQmCC',visa:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDMyNC42OCI+PHBhdGggZmlsbD0iIzE0MzRjYiIgZD0ibTY1MS4xOS41Yy03MC45MywwLTEzNC4zMiwzNi43Ny0xMzQuMzIsMTA0LjY5LDAsNzcuOSwxMTIuNDIsODMuMjgsMTEyLjQyLDEyMi40MiwwLDE2LjQ4LTE4Ljg4LDMxLjIzLTUxLjE0LDMxLjIzLTQ1Ljc3LDAtNzkuOTgtMjAuNjEtNzkuOTgtMjAuNjFsLTE0LjY0LDY4LjU1czM5LjQxLDE3LjQxLDkxLjczLDE3LjQxYzc3LjU1LDAsMTM4LjU4LTM4LjU3LDEzOC41OC0xMDcuNjYsMC04Mi4zMi0xMTIuODktODcuNTQtMTEyLjg5LTEyMy44NiwwLTEyLjkxLDE1LjUtMjcuMDUsNDcuNjYtMjcuMDUsMzYuMjksMCw2NS44OSwxNC45OSw2NS44OSwxNC45OWwxNC4zMy02Ni4yUzY5Ni42MS41LDY1MS4xOC41aDBaTTIuMjIsNS41TC41LDE1LjQ5czI5Ljg0LDUuNDYsNTYuNzIsMTYuMzZjMzQuNjEsMTIuNDksMzcuMDcsMTkuNzcsNDIuOSw0Mi4zNWw2My41MSwyNDQuODNoODUuMTRMMzc5LjkzLDUuNWgtODQuOTRsLTg0LjI4LDIxMy4xNy0zNC4zOS0xODAuN2MtMy4xNS0yMC42OC0xOS4xMy0zMi40OC0zOC42OC0zMi40OCwwLDAtMTM1LjQxLDAtMTM1LjQxLDBabTQxMS44NywwbC02Ni42MywzMTMuNTNoODFMNDk0Ljg1LDUuNWgtODAuNzZabTQ1MS43NiwwYy0xOS41MywwLTI5Ljg4LDEwLjQ2LTM3LjQ3LDI4LjczbC0xMTguNjcsMjg0LjhoODQuOTRsMTYuNDMtNDcuNDdoMTAzLjQ4bDkuOTksNDcuNDdoNzQuOTVMOTM0LjEyLDUuNWgtNjguMjdabTExLjA1LDg0LjcxbDI1LjE4LDExNy42NWgtNjcuNDVsNDIuMjgtMTE3LjY1aDBaIi8+PC9zdmc+',mastercard:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iNjE4IiB3aWR0aD0iMTAwMCI+CjxwYXRoIGZpbGw9IiNFQjAwMUIiIGQ9Im0zMDgsMGEzMDksMzA5IDAgMSwwIDIsMHoiLz4KPHBhdGggZmlsbD0iI0Y3OUUxQiIgZD0ibTY5MCwwYTMwOSwzMDkgMCAxLDAgMiwweiIvPgo8cGF0aCBmaWxsPSIjRkY1RjAwIiBkPSJtNTAwLDY2YTMwOSwzMDkgMCAwLDAgMCw0ODYgMzA5LDMwOSAwIDAsMCAwLTQ4NiIvPgo8L3N2Zz4=',instagram:'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMzIuMDA0IiBoZWlnaHQ9IjEzMiIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgoJPGRlZnM+CgkJPGxpbmVhckdyYWRpZW50IGlkPSJiIj4KCQkJPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzc3MWM4Ii8+CgkJCTxzdG9wIHN0b3AtY29sb3I9IiMzNzcxYzgiIG9mZnNldD0iLjEyOCIvPgoJCQk8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2MGYiIHN0b3Atb3BhY2l0eT0iMCIvPgoJCTwvbGluZWFyR3JhZGllbnQ+CgkJPGxpbmVhckdyYWRpZW50IGlkPSJhIj4KCQkJPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmQ1Ii8+CgkJCTxzdG9wIG9mZnNldD0iLjEiIHN0b3AtY29sb3I9IiNmZDUiLz4KCQkJPHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iI2ZmNTQzZSIvPgoJCQk8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjODM3YWIiLz4KCQk8L2xpbmVhckdyYWRpZW50PgoJCTxyYWRpYWxHcmFkaWVudCBpZD0iYyIgY3g9IjE1OC40MjkiIGN5PSI1NzguMDg4IiByPSI2NSIgeGxpbms6aHJlZj0iI2EiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDAgLTEuOTgxOTggMS44NDM5IDAgLTEwMzEuNDAyIDQ1NC4wMDQpIiBmeD0iMTU4LjQyOSIgZnk9IjU3OC4wODgiLz4KCQk8cmFkaWFsR3JhZGllbnQgaWQ9ImQiIGN4PSIxNDcuNjk0IiBjeT0iNDczLjQ1NSIgcj0iNjUiIHhsaW5rOmhyZWY9IiNiIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCguMTczOTQgLjg2ODcyIC0zLjU4MTggLjcxNzE4IDE2NDguMzQ4IC00NTguNDkzKSIgZng9IjE0Ny42OTQiIGZ5PSI0NzMuNDU1Ii8+Cgk8L2RlZnM+Cgk8cGF0aCBmaWxsPSJ1cmwoI2MpIiBkPSJNNjUuMDMgMEMzNy44ODggMCAyOS45NS4wMjggMjguNDA3LjE1NmMtNS41Ny40NjMtOS4wMzYgMS4zNC0xMi44MTIgMy4yMi0yLjkxIDEuNDQ1LTUuMjA1IDMuMTItNy40NyA1LjQ2OEM0IDEzLjEyNiAxLjUgMTguMzk0LjU5NSAyNC42NTZjLS40NCAzLjA0LS41NjggMy42Ni0uNTk0IDE5LjE4OC0uMDEgNS4xNzYgMCAxMS45ODggMCAyMS4xMjUgMCAyNy4xMi4wMyAzNS4wNS4xNiAzNi41OS40NSA1LjQyIDEuMyA4LjgzIDMuMSAxMi41NiAzLjQ0IDcuMTQgMTAuMDEgMTIuNSAxNy43NSAxNC41IDIuNjguNjkgNS42NCAxLjA3IDkuNDQgMS4yNSAxLjYxLjA3IDE4LjAyLjEyIDM0LjQ0LjEyIDE2LjQyIDAgMzIuODQtLjAyIDM0LjQxLS4xIDQuNC0uMjA3IDYuOTU1LS41NSA5Ljc4LTEuMjggNy43OS0yLjAxIDE0LjI0LTcuMjkgMTcuNzUtMTQuNTMgMS43NjUtMy42NCAyLjY2LTcuMTggMy4wNjUtMTIuMzE3LjA4OC0xLjEyLjEyNS0xOC45NzcuMTI1LTM2LjgxIDAtMTcuODM2LS4wNC0zNS42Ni0uMTI4LTM2Ljc4LS40MS01LjIyLTEuMzA1LTguNzMtMy4xMjctMTIuNDQtMS40OTUtMy4wMzctMy4xNTUtNS4zMDUtNS41NjUtNy42MjRDMTE2LjkgNCAxMTEuNjQgMS41IDEwNS4zNzIuNTk2IDEwMi4zMzUuMTU3IDEwMS43My4wMjcgODYuMTkgMEg2NS4wM3oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDA0IDEpIi8+Cgk8cGF0aCBmaWxsPSJ1cmwoI2QpIiBkPSJNNjUuMDMgMEMzNy44ODggMCAyOS45NS4wMjggMjguNDA3LjE1NmMtNS41Ny40NjMtOS4wMzYgMS4zNC0xMi44MTIgMy4yMi0yLjkxIDEuNDQ1LTUuMjA1IDMuMTItNy40NyA1LjQ2OEM0IDEzLjEyNiAxLjUgMTguMzk0LjU5NSAyNC42NTZjLS40NCAzLjA0LS41NjggMy42Ni0uNTk0IDE5LjE4OC0uMDEgNS4xNzYgMCAxMS45ODggMCAyMS4xMjUgMCAyNy4xMi4wMyAzNS4wNS4xNiAzNi41OS40NSA1LjQyIDEuMyA4LjgzIDMuMSAxMi41NiAzLjQ0IDcuMTQgMTAuMDEgMTIuNSAxNy43NSAxNC41IDIuNjguNjkgNS42NCAxLjA3IDkuNDQgMS4yNSAxLjYxLjA3IDE4LjAyLjEyIDM0LjQ0LjEyIDE2LjQyIDAgMzIuODQtLjAyIDM0LjQxLS4xIDQuNC0uMjA3IDYuOTU1LS41NSA5Ljc4LTEuMjggNy43OS0yLjAxIDE0LjI0LTcuMjkgMTcuNzUtMTQuNTMgMS43NjUtMy42NCAyLjY2LTcuMTggMy4wNjUtMTIuMzE3LjA4OC0xLjEyLjEyNS0xOC45NzcuMTI1LTM2LjgxIDAtMTcuODM2LS4wNC0zNS42Ni0uMTI4LTM2Ljc4LS40MS01LjIyLTEuMzA1LTguNzMtMy4xMjctMTIuNDQtMS40OTUtMy4wMzctMy4xNTUtNS4zMDUtNS41NjUtNy42MjRDMTE2LjkgNCAxMTEuNjQgMS41IDEwNS4zNzIuNTk2IDEwMi4zMzUuMTU3IDEwMS43My4wMjcgODYuMTkgMEg2NS4wM3oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDA0IDEpIi8+Cgk8cGF0aCBmaWxsPSIjZmZmIiBkPSJNNjYuMDA0IDE4Yy0xMy4wMzYgMC0xNC42NzIuMDU3LTE5Ljc5Mi4yOS01LjExLjIzNC04LjU5OCAxLjA0My0xMS42NSAyLjIzLTMuMTU3IDEuMjI2LTUuODM1IDIuODY2LTguNTAzIDUuNTM1LTIuNjcgMi42NjgtNC4zMSA1LjM0Ni01LjU0IDguNTAyLTEuMTkgMy4wNTMtMiA2LjU0Mi0yLjIzIDExLjY1QzE4LjA2IDUxLjMyNyAxOCA1Mi45NjQgMTggNjZzLjA1OCAxNC42NjcuMjkgMTkuNzg3Yy4yMzUgNS4xMSAxLjA0NCA4LjU5OCAyLjIzIDExLjY1IDEuMjI3IDMuMTU3IDIuODY3IDUuODM1IDUuNTM2IDguNTAzIDIuNjY3IDIuNjcgNS4zNDUgNC4zMTQgOC41IDUuNTQgMy4wNTQgMS4xODcgNi41NDMgMS45OTYgMTEuNjUyIDIuMjMgNS4xMi4yMzMgNi43NTUuMjkgMTkuNzkuMjkgMTMuMDM3IDAgMTQuNjY4LS4wNTcgMTkuNzg4LS4yOSA1LjExLS4yMzQgOC42MDItMS4wNDMgMTEuNjU2LTIuMjMgMy4xNTYtMS4yMjYgNS44My0yLjg3IDguNDk3LTUuNTQgMi42Ny0yLjY2OCA0LjMxLTUuMzQ2IDUuNTQtOC41MDIgMS4xOC0zLjA1MyAxLjk5LTYuNTQyIDIuMjMtMTEuNjUuMjMtNS4xMi4yOS02Ljc1Mi4yOS0xOS43ODggMC0xMy4wMzYtLjA2LTE0LjY3Mi0uMjktMTkuNzkyLS4yNC01LjExLTEuMDUtOC41OTgtMi4yMy0xMS42NS0xLjIzLTMuMTU3LTIuODctNS44MzUtNS41NC04LjUwMy0yLjY3LTIuNjctNS4zNC00LjMxLTguNS01LjUzNS0zLjA2LTEuMTg3LTYuNTUtMS45OTYtMTEuNjYtMi4yMy01LjEyLS4yMzMtNi43NS0uMjktMTkuNzktLjI5em0tNC4zMDYgOC42NWMxLjI3OC0uMDAyIDIuNzA0IDAgNC4zMDYgMCAxMi44MTYgMCAxNC4zMzUuMDQ2IDE5LjM5Ni4yNzYgNC42OC4yMTQgNy4yMi45OTYgOC45MTIgMS42NTMgMi4yNC44NyAzLjgzNyAxLjkxIDUuNTE2IDMuNTkgMS42OCAxLjY4IDIuNzIgMy4yOCAzLjU5MiA1LjUyLjY1NyAxLjY5IDEuNDQgNC4yMyAxLjY1MyA4LjkxLjIzIDUuMDYuMjggNi41OC4yOCAxOS4zOXMtLjA1IDE0LjMzLS4yOCAxOS4zOWMtLjIxNCA0LjY4LS45OTYgNy4yMi0xLjY1MyA4LjkxLS44NyAyLjI0LTEuOTEyIDMuODM1LTMuNTkyIDUuNTE0LTEuNjggMS42OC0zLjI3NSAyLjcyLTUuNTE2IDMuNTktMS42OS42Ni00LjIzMiAxLjQ0LTguOTEyIDEuNjU0LTUuMDYuMjMtNi41OC4yOC0xOS4zOTYuMjgtMTIuODE3IDAtMTQuMzM2LS4wNS0xOS4zOTYtLjI4LTQuNjgtLjIxNi03LjIyLS45OTgtOC45MTMtMS42NTUtMi4yNC0uODctMy44NC0xLjkxLTUuNTItMy41OS0xLjY4LTEuNjgtMi43Mi0zLjI3Ni0zLjU5Mi01LjUxNy0uNjU3LTEuNjktMS40NC00LjIzLTEuNjUzLTguOTEtLjIzLTUuMDYtLjI3Ni02LjU4LS4yNzYtMTkuMzk4cy4wNDYtMTQuMzMuMjc2LTE5LjM5Yy4yMTQtNC42OC45OTYtNy4yMiAxLjY1My04LjkxMi44Ny0yLjI0IDEuOTEyLTMuODQgMy41OTItNS41MiAxLjY4LTEuNjggMy4yOC0yLjcyIDUuNTItMy41OTIgMS42OTItLjY2IDQuMjMzLTEuNDQgOC45MTMtMS42NTUgNC40MjgtLjIgNi4xNDQtLjI2IDE1LjA5LS4yN3ptMjkuOTI4IDcuOTdjLTMuMTggMC01Ljc2IDIuNTc3LTUuNzYgNS43NTggMCAzLjE4IDIuNTggNS43NiA1Ljc2IDUuNzYgMy4xOCAwIDUuNzYtMi41OCA1Ljc2LTUuNzYgMC0zLjE4LTIuNTgtNS43Ni01Ljc2LTUuNzZ6bS0yNS42MjIgNi43M2MtMTMuNjEzIDAtMjQuNjUgMTEuMDM3LTI0LjY1IDI0LjY1IDAgMTMuNjEzIDExLjAzNyAyNC42NDUgMjQuNjUgMjQuNjQ1Qzc5LjYxNyA5MC42NDUgOTAuNjUgNzkuNjEzIDkwLjY1IDY2Uzc5LjYxNiA0MS4zNSA2Ni4wMDMgNDEuMzV6bTAgOC42NWM4LjgzNiAwIDE2IDcuMTYzIDE2IDE2IDAgOC44MzYtNy4xNjQgMTYtMTYgMTYtOC44MzcgMC0xNi03LjE2NC0xNi0xNiAwLTguODM3IDcuMTYzLTE2IDE2LTE2eiIvPgo8L3N2Zz4=',tiktok:'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iNTAwcHgiIGhlaWdodD0iMTQ1LjY4OTVweCIgdmlld0JveD0iMCAwIDEwMDAgMjkxLjM3OSIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMTAwMCAyOTEuMzc5IiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxnPg0KCTxwYXRoIGZpbGw9IiNGRjAwNEYiIGQ9Ik0xOTEuMTAyLDEwNS4xODJjMTguODE0LDEzLjQ0Miw0MS44NjIsMjEuMzUxLDY2Ljc1NSwyMS4zNTFWNzguNjU2Yy00LjcxMSwwLjAwMS05LjQxLTAuNDktMTQuMDE5LTEuNDY2DQoJCXYzNy42ODZjLTI0Ljg5MSwwLTQ3LjkzNi03LjkwOS02Ni43NTUtMjEuMzV2OTcuNzAzYzAsNDguODc2LTM5LjY0Miw4OC40OTUtODguNTQsODguNDk1Yy0xOC4yNDUsMC0zNS4yMDMtNS41MTMtNDkuMjktMTQuOTY4DQoJCWMxNi4wNzgsMTYuNDMxLDM4LjUsMjYuNjI0LDYzLjMwNiwyNi42MjRjNDguOTAxLDAsODguNTQ1LTM5LjYxOSw4OC41NDUtODguNDk3di05Ny43MDFIMTkxLjEwMnogTTIwOC4zOTYsNTYuODgNCgkJYy05LjYxNS0xMC40OTktMTUuOTI4LTI0LjA2Ny0xNy4yOTQtMzkuMDY3di02LjE1OGgtMTMuMjg1QzE4MS4xNjEsMzAuNzIsMTkyLjU2Nyw0Ny4wMDgsMjA4LjM5Niw1Ni44OEwyMDguMzk2LDU2Ljg4eg0KCQkgTTcwLjE4MSwyMjcuMjVjLTUuMzcyLTcuMDQtOC4yNzUtMTUuNjUyLTguMjYyLTI0LjUwN2MwLTIyLjM1NCwxOC4xMzItNDAuNDc5LDQwLjUwMi00MC40NzkNCgkJYzQuMTY5LTAuMDAxLDguMzEzLDAuNjM3LDEyLjI4NiwxLjg5N3YtNDguOTQ3Yy00LjY0My0wLjYzNi05LjMyOS0wLjkwNi0xNC4wMTMtMC44MDd2MzguMDk4Yy0zLjk3Ni0xLjI2LTguMTIyLTEuOS0xMi4yOTItMS44OTYNCgkJYy0yMi4zNywwLTQwLjUwMSwxOC4xMjMtNDAuNTAxLDQwLjQ4QzQ3LjkwMSwyMDYuODk3LDU2Ljk2NCwyMjAuNTgzLDcwLjE4MSwyMjcuMjV6Ii8+DQoJPHBhdGggZD0iTTE3Ny4wODMsOTMuNTI1YzE4LjgxOSwxMy40NDEsNDEuODY0LDIxLjM1LDY2Ljc1NSwyMS4zNVY3Ny4xODljLTEzLjg5NC0yLjk1OC0yNi4xOTQtMTAuMjE1LTM1LjQ0Mi0yMC4zMDkNCgkJYy0xNS44My05Ljg3My0yNy4yMzUtMjYuMTYxLTMwLjU3OS00NS4yMjVoLTM0Ljg5NnYxOTEuMjI2Yy0wLjA3OSwyMi4yOTMtMTguMTgsNDAuMzQ0LTQwLjUwMiw0MC4zNDQNCgkJYy0xMy4xNTQsMC0yNC44NC02LjI2Ny0zMi4yNDEtMTUuOTc1Yy0xMy4yMTYtNi42NjctMjIuMjc5LTIwLjM1NC0yMi4yNzktMzYuMTZjMC0yMi4zNTUsMTguMTMxLTQwLjQ4LDQwLjUwMS00MC40OA0KCQljNC4yODYsMCw4LjQxNywwLjY2NywxMi4yOTIsMS44OTZ2LTM4LjA5OGMtNDguMDM5LDAuOTkyLTg2LjY3NCw0MC4yMjQtODYuNjc0LDg4LjQ3NGMwLDI0LjA4Niw5LjYyMSw0NS45MjEsMjUuMjM2LDYxLjg3NQ0KCQljMTQuMDg3LDkuNDU0LDMxLjA0NSwxNC45NjgsNDkuMjksMTQuOTY4YzQ4Ljg5OSwwLDg4LjU0LTM5LjYyMSw4OC41NC04OC40OTZWOTMuNTI1TDE3Ny4wODMsOTMuNTI1eiIvPg0KCTxwYXRoIGZpbGw9IiMwMEYyRUEiIGQ9Ik0yNDMuODM4LDc3LjE4OVY2Ni45OTljLTEyLjUyOSwwLjAxOS0yNC44MTItMy40ODgtMzUuNDQyLTEwLjEyDQoJCUMyMTcuODA2LDY3LjE3NiwyMzAuMTk3LDc0LjI3NiwyNDMuODM4LDc3LjE4OXogTTE3Ny44MTcsMTEuNjU1Yy0wLjMxOS0xLjgyMi0wLjU2NC0zLjY1Ni0wLjczNC01LjQ5N1YwaC00OC4xODJ2MTkxLjIyOA0KCQljLTAuMDc3LDIyLjI5LTE4LjE3Nyw0MC4zNDEtNDAuNTAxLDQwLjM0MWMtNi41NTQsMC0xMi43NDItMS41NTUtMTguMjIyLTQuMzE4YzcuNDAxLDkuNzA3LDE5LjA4NywxNS45NzMsMzIuMjQxLDE1Ljk3Mw0KCQljMjIuMzIsMCw0MC40MjQtMTguMDQ5LDQwLjUwMi00MC4zNDJWMTEuNjU1SDE3Ny44MTd6IE0xMDAuNjk0LDExNC40MDhWMTAzLjU2Yy00LjAyNi0wLjU1LTguMDg1LTAuODI2LTEyLjE0OS0wLjgyNA0KCQlDMzkuNjQyLDEwMi43MzUsMCwxNDIuMzU2LDAsMTkxLjIyOGMwLDMwLjY0LDE1LjU4LDU3LjY0MywzOS4yNTUsNzMuNTI3Yy0xNS42MTUtMTUuOTUzLTI1LjIzNi0zNy43ODktMjUuMjM2LTYxLjg3NA0KCQlDMTQuMDE5LDE1NC42MzIsNTIuNjUzLDExNS40LDEwMC42OTQsMTE0LjQwOHoiLz4NCgk8cGF0aCBmaWxsPSIjRkYwMDRGIiBkPSJNODAyLjEyNiwyMzkuNjU5YzM0Ljk4OSwwLDYzLjM1NC0yOC4xMzYsNjMuMzU0LTYyLjg0YzAtMzQuNzAzLTI4LjM2NS02Mi44NDQtNjMuMzU0LTYyLjg0NGgtOS41NDUNCgkJYzM0Ljk5LDAsNjMuMzU1LDI4LjE0LDYzLjM1NSw2Mi44NDRzLTI4LjM2NSw2Mi44NC02My4zNTUsNjIuODRIODAyLjEyNnoiLz4NCgk8cGF0aCBmaWxsPSIjMDBGMkVBIiBkPSJNNzkxLjcxNiwxMTMuOTc1aC05LjU0NGMtMzQuOTg4LDAtNjMuMzU4LDI4LjE0LTYzLjM1OCw2Mi44NDRzMjguMzcsNjIuODQsNjMuMzU4LDYyLjg0aDkuNTQ0DQoJCWMtMzQuOTkzLDAtNjMuMzU4LTI4LjEzNi02My4zNTgtNjIuODRDNzI4LjM1NywxNDIuMTE2LDc1Ni43MjMsMTEzLjk3NSw3OTEuNzE2LDExMy45NzV6Ii8+DQoJPHBhdGggZD0iTTMxMC4wNjIsODUuNTcydjMxLjg1M2gzNy4zMTF2MTIxLjM3NGgzNy4zMjZWMTE4LjI4NWgzMC4zNzJsMTAuNDE0LTMyLjcxMkgzMTAuMDYyeiBNNjE1LjU0NCw4NS41NzJ2MzEuODUzaDM3LjMxMQ0KCQl2MTIxLjM3NGgzNy4zMjZWMTE4LjI4NWgzMC4zNzFsMTAuNDEzLTMyLjcxMkg2MTUuNTQ0eiBNNDMyLjQzNCwxMDMuNjQ4YzAtOS45ODEsOC4xNDYtMTguMDc2LDE4LjIxLTE4LjA3Ng0KCQljMTAuMDczLDAsMTguMjI4LDguMDk1LDE4LjIyOCwxOC4wNzZjMCw5Ljk4Mi04LjE1LDE4LjA3Ny0xOC4yMjgsMTguMDc3QzQ0MC41OCwxMjEuNzIsNDMyLjQzNCwxMTMuNjMsNDMyLjQzNCwxMDMuNjQ4eg0KCQkgTTQzMi40MzQsMTM0LjY0MWgzNi40Mzh2MTA0LjE1OGgtMzYuNDM4VjEzNC42NDF6IE00ODQuNDk2LDg1LjU3MnYxNTMuMjI2aDM2LjQ1MnYtMzkuNTk0bDExLjI4My0xMC4zMzlsMzUuNTc3LDUwLjc5M2gzOS4wNQ0KCQlsLTUxLjIwNy03NC4wM2w0NS45OTctNDQuNzY4aC00NC4yNThsLTM2LjQ0MiwzNi4xNTNWODUuNTcySDQ4NC40OTZ6IE04NzcuNjIzLDg1LjU3MnYxNTMuMjI2aDM2LjQ1N3YtMzkuNTk0bDExLjI3OC0xMC4zMzkNCgkJbDM1LjU4Nyw1MC43OTNIMTAwMGwtNTEuMjA3LTc0LjAzbDQ1Ljk5NS00NC43NjhoLTQ0LjI1NmwtMzYuNDUyLDM2LjE1M1Y4NS41NzJIODc3LjYyM3oiLz4NCgk8cGF0aCBkPSJNNzkyLjU3OCwyMzkuNjU5YzM0Ljk4OCwwLDYzLjM1OC0yOC4xMzYsNjMuMzU4LTYyLjg0YzAtMzQuNzAzLTI4LjM3LTYyLjg0NC02My4zNTgtNjIuODQ0aC0wLjg2NQ0KCQljLTM0Ljk5LDAtNjMuMzU1LDI4LjE0LTYzLjM1NSw2Mi44NDRzMjguMzY1LDYyLjg0LDYzLjM1NSw2Mi44NEg3OTIuNTc4eiBNNzYxLjMzNiwxNzYuODE5YzAtMTYuODgxLDEzLjgtMzAuNTU1LDMwLjgxNy0zMC41NTUNCgkJYzE3LjAwNSwwLDMwLjgwNCwxMy42NzQsMzAuODA0LDMwLjU1NXMtMTMuNzk5LDMwLjU2My0zMC44MDQsMzAuNTYzQzc3NS4xMzYsMjA3LjM3OSw3NjEuMzM2LDE5My43LDc2MS4zMzYsMTc2LjgxOXoiLz4NCjwvZz4NCjwvc3ZnPg0K',whatsapp:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNzUuMjE2IDE3NS41NTIiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYiIgeDE9Ijg1LjkxNSIgeDI9Ijg2LjUzNSIgeTE9IjMyLjU2NyIgeTI9IjEzNy4wOTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1N2QxNjMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyM2IzM2EiLz48L2xpbmVhckdyYWRpZW50PjxmaWx0ZXIgaWQ9ImEiIHdpZHRoPSIxLjExNSIgaGVpZ2h0PSIxLjExNCIgeD0iLS4wNTciIHk9Ii0uMDU3IiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjMuNTMxIi8+PC9maWx0ZXI+PC9kZWZzPjxwYXRoIGZpbGw9IiNiM2IzYjMiIGQ9Im01NC41MzIgMTM4LjQ1IDIuMjM1IDEuMzI0YzkuMzg3IDUuNTcxIDIwLjE1IDguNTE4IDMxLjEyNiA4LjUyM2guMDIzYzMzLjcwNyAwIDYxLjEzOS0yNy40MjYgNjEuMTUzLTYxLjEzNS4wMDYtMTYuMzM1LTYuMzQ5LTMxLjY5Ni0xNy44OTUtNDMuMjUxQTYwLjc1IDYwLjc1IDAgMCAwIDg3Ljk0IDI1Ljk4M2MtMzMuNzMzIDAtNjEuMTY2IDI3LjQyMy02MS4xNzggNjEuMTNhNjAuOTggNjAuOTggMCAwIDAgOS4zNDkgMzIuNTM1bDEuNDU1IDIuMzEyLTYuMTc5IDIyLjU1OHptLTQwLjgxMSAyMy41NDRMMjQuMTYgMTIzLjg4Yy02LjQzOC0xMS4xNTQtOS44MjUtMjMuODA4LTkuODIxLTM2Ljc3Mi4wMTctNDAuNTU2IDMzLjAyMS03My41NSA3My41NzgtNzMuNTUgMTkuNjgxLjAxIDM4LjE1NCA3LjY2OSA1Mi4wNDcgMjEuNTcyczIxLjUzNyAzMi4zODMgMjEuNTMgNTIuMDM3Yy0uMDE4IDQwLjU1My0zMy4wMjcgNzMuNTUzLTczLjU3OCA3My41NTNoLS4wMzJjLTEyLjMxMy0uMDA1LTI0LjQxMi0zLjA5NC0zNS4xNTktOC45NTR6bTAgMCIgZmlsdGVyPSJ1cmwoI2EpIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0ibTEyLjk2NiAxNjEuMjM4IDEwLjQzOS0zOC4xMTRhNzMuNDIgNzMuNDIgMCAwIDEtOS44MjEtMzYuNzcyYy4wMTctNDAuNTU2IDMzLjAyMS03My41NSA3My41NzgtNzMuNTUgMTkuNjgxLjAxIDM4LjE1NCA3LjY2OSA1Mi4wNDcgMjEuNTcyczIxLjUzNyAzMi4zODMgMjEuNTMgNTIuMDM3Yy0uMDE4IDQwLjU1My0zMy4wMjcgNzMuNTUzLTczLjU3OCA3My41NTNoLS4wMzJjLTEyLjMxMy0uMDA1LTI0LjQxMi0zLjA5NC0zNS4xNTktOC45NTR6Ii8+PHBhdGggZmlsbD0idXJsKCNsaW5lYXJHcmFkaWVudDE3ODApIiBkPSJNODcuMTg0IDI1LjIyN2MtMzMuNzMzIDAtNjEuMTY2IDI3LjQyMy02MS4xNzggNjEuMTNhNjAuOTggNjAuOTggMCAwIDAgOS4zNDkgMzIuNTM1bDEuNDU1IDIuMzEyLTYuMTc5IDIyLjU1OSAyMy4xNDYtNi4wNjkgMi4yMzUgMS4zMjRjOS4zODcgNS41NzEgMjAuMTUgOC41MTggMzEuMTI2IDguNTI0aC4wMjNjMzMuNzA3IDAgNjEuMTQtMjcuNDI2IDYxLjE1My02MS4xMzVhNjAuNzUgNjAuNzUgMCAwIDAtMTcuODk1LTQzLjI1MSA2MC43NSA2MC43NSAwIDAgMC00My4yMzUtMTcuOTI5eiIvPjxwYXRoIGZpbGw9InVybCgjYikiIGQ9Ik04Ny4xODQgMjUuMjI3Yy0zMy43MzMgMC02MS4xNjYgMjcuNDIzLTYxLjE3OCA2MS4xM2E2MC45OCA2MC45OCAwIDAgMCA5LjM0OSAzMi41MzVsMS40NTUgMi4zMTMtNi4xNzkgMjIuNTU4IDIzLjE0Ni02LjA2OSAyLjIzNSAxLjMyNGM5LjM4NyA1LjU3MSAyMC4xNSA4LjUxNyAzMS4xMjYgOC41MjNoLjAyM2MzMy43MDcgMCA2MS4xNC0yNy40MjYgNjEuMTUzLTYxLjEzNWE2MC43NSA2MC43NSAwIDAgMC0xNy44OTUtNDMuMjUxIDYwLjc1IDYwLjc1IDAgMCAwLTQzLjIzNS0xNy45Mjh6Ii8+PHBhdGggZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNjguNzcyIDU1LjYwM2MtMS4zNzgtMy4wNjEtMi44MjgtMy4xMjMtNC4xMzctMy4xNzZsLTMuNTI0LS4wNDNjLTEuMjI2IDAtMy4yMTguNDYtNC45MDIgMi4zcy02LjQzNSA2LjI4Ny02LjQzNSAxNS4zMzIgNi41ODggMTcuNzg1IDcuNTA2IDE5LjAxMyAxMi43MTggMjAuMzgxIDMxLjQwNSAyNy43NWMxNS41MjkgNi4xMjQgMTguNjg5IDQuOTA2IDIyLjA2MSA0LjZzMTAuODc3LTQuNDQ3IDEyLjQwOC04Ljc0IDEuNTMyLTcuOTcxIDEuMDczLTguNzQtMS42ODUtMS4yMjYtMy41MjUtMi4xNDYtMTAuODc3LTUuMzY3LTEyLjU2Mi01Ljk4MS0yLjkxLS45MTktNC4xMzcuOTIxLTQuNzQ2IDUuOTc5LTUuODE5IDcuMjA2LTIuMTQ0IDEuMzgxLTMuOTg0LjQ2Mi03Ljc2LTIuODYxLTE0Ljc4NC05LjEyNGMtNS40NjUtNC44NzMtOS4xNTQtMTAuODkxLTEwLjIyOC0xMi43M3MtLjExNC0yLjgzNS44MDgtMy43NTFjLjgyNS0uODI0IDEuODM4LTIuMTQ3IDIuNzU5LTMuMjJzMS4yMjQtMS44NCAxLjgzNi0zLjA2NS4zMDctMi4zMDEtLjE1My0zLjIyLTQuMDMyLTEwLjAxMS01LjY2Ni0xMy42NDciLz48L3N2Zz4='};</script>
+<script>
+const TONOS = [
+  { c: 'M1-C', n: 'Media cálida', hex: '#D3A276', p: 1, s: 'Cálido' }, { c: 'M1-N', n: 'Media neutra', hex: '#CB9D7E', p: 1, s: 'Neutro' }, { c: 'M1-F', n: 'Media fría', hex: '#C79787', p: 1, s: 'Frío' },
+  { c: 'M2-C', n: 'Morena cálida', hex: '#B27C50', p: 2, s: 'Cálido' }, { c: 'M2-N', n: 'Morena neutra', hex: '#A9785C', p: 2, s: 'Neutro' }, { c: 'M2-F', n: 'Morena fría', hex: '#A47364', p: 2, s: 'Frío' },
+  { c: 'M3-C', n: 'Profunda cálida', hex: '#7F5334', p: 3, s: 'Cálido' }, { c: 'M3-N', n: 'Profunda neutra', hex: '#784F3B', p: 3, s: 'Neutro' }, { c: 'M3-F', n: 'Profunda fría', hex: '#714B43', p: 3, s: 'Frío' }
+];
+const PROF = { 1: 'Media', 2: 'Morena', 3: 'Profunda' };
+const BASE = 59.90, COSTO_KIT = 4.85;
+const ENVIO = {
+  arequipa: { n: 'Delivery en Arequipa', d: '24 a 48 horas', p: 8 },
+  nacional: { n: 'Envío a provincias por agencia', d: '2 a 4 días hábiles', p: 15 },
+  activacion: { n: 'Recojo en una activación', d: 'UNSA, UCSM o UCSP · ideal para el kit', p: 0 }
+};
+const ESTADOS = ['Pagado', 'Preparando', 'En camino', 'Entregado'];
+const WTP = [[0, 'Solo gratis'], [3, 'S/ 3'], [5, 'S/ 5'], [10, 'S/ 10'], [15, 'S/ 15']];
+const T = (c) => TONOS.find(t => t.c === c);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const sol = (n) => 'S/ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const solc = (n) => Number.isInteger(n) ? 'S/ ' + n : sol(n);
+const NOMBRES = { yape: 'Yape', plin: 'Plin', visa: 'Visa', mastercard: 'Mastercard', instagram: 'Instagram', tiktok: 'TikTok', whatsapp: 'WhatsApp' };
+function logo(k, cls) { return LOGOS[k] ? '<img class="' + (cls || 'lg') + '" src="' + LOGOS[k] + '" alt="' + NOMBRES[k] + '">' : '<span class="mono">' + NOMBRES[k] + '</span>'; }
+function load(k, d) { try { const v = localStorage.getItem('mitono_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem('mitono_' + k, JSON.stringify(v)); } catch (e) {} }
+
+const S = {
+  cart: load('cart', []), orders: load('orders', []), tests: load('tests', []), myCode: load('code', ''),
+  kitMode: load('kitmode', '5'), kitVar: load('kitvar', 0), views: load('views', { 5: 0, 10: 0 }), opin: load('opin', []),
+  sel: 'M2-N', qty: 1, ship: 'arequipa', pay: 'yape', coupon: '', couponOk: false, canal: 'web', opinDone: false,
+  quiz: {}, last: null, ig: { screen: 'perfil', post: 0, chat: [], step: 'inicio', ans: {} }, adSpend: load('ad', 150),
+  act: { code: 'M2-N', fit: '', buy: '', wtp: '', antes: '', wsp: '' },
+  pr: { mode: 'modelo', model: 'M2', adjust: false, skin: 'M2-N', base: 'M2-N', on: { base: true, corrector: true, contorno: true, rubor: true, ilum: true, sombra: true, labial: true }, pick: { rubor: '', ilum: '', sombra: '', labial: '' }, int: 0.7, split: 100 },
+  packInt: load('pack', []), prUses: load('pruses', 0), packDone: false
+};
+function persist() { save('cart', S.cart); save('orders', S.orders); save('tests', S.tests); save('code', S.myCode); save('ad', S.adSpend); save('kitmode', S.kitMode); save('kitvar', S.kitVar); save('views', S.views); save('opin', S.opin); save('pack', S.packInt); save('pruses', S.prUses); }
+
+/* ---------- rutina por código y probador ---------- */
+const RUT = {
+  rubor: { C: [['Durazno', '#E59A7A'], ['Coral', '#D9755A'], ['Ladrillo', '#A9472E']], N: [['Rosa malva', '#D98A8F'], ['Rosa terracota', '#C46F6A'], ['Berry cálido', '#8E3E45']], F: [['Rosa frío', '#E08AA0'], ['Frambuesa', '#C9566E'], ['Vino', '#7E2C48']] },
+  ilum: { C: [['Dorado', '#F2CF8C'], ['Dorado', '#E8BC72'], ['Cobre dorado', '#D9A35A']], N: [['Champán', '#F1DCC0'], ['Champán', '#E8CCA8'], ['Dorado suave', '#D9B27A']], F: [['Perla', '#F6E4E8'], ['Perla rosada', '#EED3D6'], ['Rosa dorado', '#E0B7A6']] },
+  sombra: { C: [['Cobre', '#B07A4A'], ['Oliva tierra', '#8B6A3E'], ['Dorado', '#D8B26A']], N: [['Taupe', '#9C8273'], ['Malva', '#A07C8E'], ['Bronce', '#A97C50']], F: [['Ciruela', '#6E4A63'], ['Gris pardo', '#7D7472'], ['Plata', '#C9C6CC']] },
+  labial: { C: [['Melocotón', '#C98A6A'], ['Caramelo', '#A8664B'], ['Caramelo profundo', '#7A4434']], N: [['Rosa nude', '#C08479'], ['Rosa amarronado', '#9E6258'], ['Nude profundo', '#6E3E37']], F: [['Malva', '#C08088'], ['Malva rosado', '#9A5A68'], ['Ciruela nude', '#6A3443']] },
+  contorno: [['Taupe medio', '#9C7058'], ['Marrón topo', '#7A5442'], ['Espresso', '#4E3228']],
+  ojeras: [['Durazno', '#E9B48A'], ['Salmón', '#D98E6A'], ['Naranja', '#C4693E']]
+};
+const CATS = [['base', 'Base'], ['corrector', 'Corrector'], ['contorno', 'Contorno'], ['rubor', 'Rubor'], ['ilum', 'Iluminador'], ['sombra', 'Sombras'], ['labial', 'Labial']];
+const SUBN = { C: 'cálido', N: 'neutro', F: 'frío' };
+function hx(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+function mix(a, b, t) { const pa = hx(a), pb = hx(b); return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function look() {
+  const P = S.pr, sub = P.base.slice(-1), d = +P.base.charAt(1), bs = T(P.base);
+  const pk = (cat) => { const s = P.pick[cat] || sub; return RUT[cat][s][cat === 'sombra' ? 0 : d - 1]; };
+  return { sub, d, base: bs.hex, corr: mix(bs.hex, '#ffffff', 0.14), con: RUT.contorno[d - 1], ojr: RUT.ojeras[d - 1], rub: pk('rubor'), ilu: pk('ilum'), som: pk('sombra'), lab: pk('labial') };
+}
+function verdict(skc) {
+  const sk = T(skc || S.pr.skin), bs = T(S.pr.base);
+  if (!S.pr.on.base) return ['', 'Sin base: activa la base para ver si tu código desaparece en la piel.'];
+  if (sk.c === bs.c) return ['ok', '<b>¡Desaparece!</b> ' + bs.c + ' es el código de esta piel: no se nota el borde en la mandíbula.'];
+  const m = [];
+  if (bs.p < sk.p) m.push('más clara que la piel: se ve como máscara y aparece el borde con el cuello');
+  if (bs.p > sk.p) m.push('más oscura que la piel: se ve pesada y sucia');
+  const s1 = sk.c.slice(-1), s2 = bs.c.slice(-1);
+  if (s1 !== s2) m.push(s2 === 'C' ? 'tira a amarillo o naranja' : s2 === 'F' ? 'tira a rosado o grisáceo' : 'el subtono no termina de calzar');
+  return ['bad', '<b>Se nota.</b> La base ' + bs.c + ' es ' + m.join(' y ') + '. El código de esta piel es <b>' + sk.c + '</b>.'];
+}
+function faceSVG() {
+  const P = S.pr, L = look(), on = P.on, I = P.int, skin = T(P.skin).hex, hair = '#24170F';
+  const lipN = mix(mix(skin, '#000000', 0.28), '#B0525A', 0.35), sx = (360 * P.split / 100).toFixed(1);
+  const FACE = 'M180,80 C236,80 266,121 266,186 C266,252 238,300 180,322 C122,300 94,252 94,186 C94,121 124,80 180,80 Z';
+  const UL = 'M156,262 Q168,254 180,259 Q192,254 204,262 Q192,266 180,265 Q168,266 156,262 Z', LL = 'M156,262 Q180,285 204,262 Q192,268 180,268 Q168,268 156,262 Z';
+  let s = '<svg viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simulación de maquillaje en un rostro ilustrado"><defs>' +
+    '<filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter><filter id="b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><filter id="b7" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter><filter id="b10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>' +
+    '<radialGradient id="form" cx="50%" cy="44%" r="62%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a140a" stop-opacity=".38"/></radialGradient>' +
+    '<clipPath id="fc"><path d="' + FACE + '"/></clipPath><clipPath id="spl"><rect x="0" y="0" width="' + sx + '" height="440"/></clipPath></defs>';
+  s += '<path d="M64,330 C56,250 60,170 88,120 C112,74 150,56 182,56 C216,56 252,74 274,118 C300,170 304,250 296,330 C296,360 270,372 250,356 L240,330 L120,330 L110,356 C90,372 64,360 64,330 Z" fill="' + hair + '"/>';
+  s += '<path d="M36,440 C44,386 96,360 146,350 C160,362 200,362 214,350 C264,360 316,386 324,440 Z" fill="' + skin + '"/><path d="M36,440 C46,404 84,386 120,380 C150,394 210,394 240,380 C276,386 314,404 324,440 Z" fill="#0B6663"/>';
+  s += '<path d="M146,288 L146,352 C160,366 200,366 214,352 L214,288 Z" fill="' + skin + '"/><ellipse cx="180" cy="304" rx="42" ry="18" fill="#2a140a" opacity=".28" filter="url(#b4)"/>';
+  s += '<ellipse cx="96" cy="206" rx="11" ry="22" fill="' + skin + '"/><ellipse cx="264" cy="206" rx="11" ry="22" fill="' + skin + '"/>';
+  s += '<path d="' + FACE + '" fill="' + skin + '"/>';
+  s += '<g clip-path="url(#fc)"><g fill="#C2504A" opacity=".2" filter="url(#b4)"><ellipse cx="128" cy="238" rx="22" ry="14"/><ellipse cx="232" cy="238" rx="22" ry="14"/><ellipse cx="180" cy="236" rx="11" ry="8"/></g><g fill="#4A2F3A" opacity=".26" filter="url(#b2)"><ellipse cx="146" cy="212" rx="19" ry="7"/><ellipse cx="214" cy="212" rx="19" ry="7"/></g><g fill="#8A4A3A" opacity=".4"><circle cx="124" cy="262" r="2"/><circle cx="238" cy="200" r="1.8"/><circle cx="202" cy="140" r="1.6"/><circle cx="160" cy="286" r="1.5"/></g></g>';
+  if (on.base) s += '<g clip-path="url(#spl)"><path d="' + FACE + '" fill="' + L.base + '" opacity=".94"/></g>';
+  s += '<path d="' + FACE + '" fill="url(#form)"/>';
+  s += '<g clip-path="url(#spl)"><g clip-path="url(#fc)">';
+  if (on.corrector) s += '<g filter="url(#b2)"><ellipse cx="146" cy="213" rx="15" ry="4.5" fill="' + L.ojr[1] + '" opacity=".35"/><ellipse cx="214" cy="213" rx="15" ry="4.5" fill="' + L.ojr[1] + '" opacity=".35"/></g><g filter="url(#b4)" opacity=".55"><path d="M128,208 Q146,216 164,208 L146,232 Z" fill="' + L.corr + '"/><path d="M196,208 Q214,216 232,208 L214,232 Z" fill="' + L.corr + '"/></g>';
+  if (on.contorno) s += '<g fill="' + L.con[1] + '" opacity="' + (0.55 * I).toFixed(2) + '" filter="url(#b7)" style="mix-blend-mode:multiply"><ellipse cx="120" cy="250" rx="32" ry="9" transform="rotate(30 120 250)"/><ellipse cx="240" cy="250" rx="32" ry="9" transform="rotate(-30 240 250)"/><ellipse cx="110" cy="148" rx="12" ry="26"/><ellipse cx="250" cy="148" rx="12" ry="26"/></g><path d="M102,252 C118,294 150,314 180,322 C210,314 242,294 258,252" fill="none" stroke="' + L.con[1] + '" stroke-width="16" opacity="' + (0.45 * I).toFixed(2) + '" filter="url(#b7)" style="mix-blend-mode:multiply"/><g stroke="' + L.con[1] + '" stroke-width="4" opacity="' + (0.4 * I).toFixed(2) + '" filter="url(#b2)"><path d="M171,202 L168,232"/><path d="M189,202 L192,232"/></g>';
+  if (on.rubor) s += '<g fill="' + L.rub[1] + '" opacity="' + (0.55 * I).toFixed(2) + '" filter="url(#b10)"><circle cx="132" cy="243" r="21"/><circle cx="228" cy="243" r="21"/></g>';
+  if (on.ilum) s += '<g fill="' + L.ilu[1] + '" opacity="' + (0.5 * I).toFixed(2) + '" filter="url(#b4)" style="mix-blend-mode:screen"><ellipse cx="136" cy="226" rx="17" ry="5" transform="rotate(-18 136 226)"/><ellipse cx="224" cy="226" rx="17" ry="5" transform="rotate(18 224 226)"/><ellipse cx="180" cy="214" rx="3" ry="16"/><ellipse cx="180" cy="252" rx="6" ry="2"/><ellipse cx="180" cy="128" rx="14" ry="8"/></g>';
+  s += '</g>';
+  if (on.sombra) s += '<g fill="' + L.som[1] + '" opacity=".72" filter="url(#b2)" style="mix-blend-mode:multiply"><ellipse cx="146" cy="186" rx="23" ry="10"/><ellipse cx="214" cy="186" rx="23" ry="10"/></g>';
+  s += '</g>';
+  s += '<path d="M124,197 Q146,181 168,197 Q146,208 124,197 Z" fill="#F7F3EF"/><path d="M192,197 Q214,181 236,197 Q214,208 192,197 Z" fill="#F7F3EF"/>';
+  s += '<g><circle cx="146" cy="196" r="7.5" fill="#3A2417"/><circle cx="214" cy="196" r="7.5" fill="#3A2417"/><circle cx="146" cy="196" r="3.2" fill="#120B08"/><circle cx="214" cy="196" r="3.2" fill="#120B08"/><circle cx="148.5" cy="193.5" r="1.6" fill="#fff"/><circle cx="216.5" cy="193.5" r="1.6" fill="#fff"/></g>';
+  s += '<g fill="none" stroke="' + hair + '" stroke-linecap="round"><path d="M122,196 Q146,178 170,195" stroke-width="2.6"/><path d="M190,195 Q214,178 238,196" stroke-width="2.6"/><path d="M122,170 Q143,160 168,166" stroke-width="5.5"/><path d="M192,166 Q217,160 238,170" stroke-width="5.5"/></g>';
+  s += '<path d="M170,236 Q180,244 190,236" fill="none" stroke="#3c1e14" stroke-opacity=".35" stroke-width="2"/>';
+  s += '<path d="' + UL + '" fill="' + lipN + '"/><path d="' + LL + '" fill="' + lipN + '"/>';
+  if (on.labial) s += '<g clip-path="url(#spl)" opacity=".88"><path d="' + UL + '" fill="' + L.lab[1] + '"/><path d="' + LL + '" fill="' + L.lab[1] + '"/></g>';
+  s += '<path d="M157,262 Q180,267 203,262" fill="none" stroke="#2a140a" stroke-opacity=".35" stroke-width="1.4"/>';
+  s += '<path d="M96,190 C88,120 126,74 182,70 C146,90 122,126 116,196 Z" fill="' + hair + '"/><path d="M264,190 C272,120 236,76 182,70 C222,92 240,130 246,196 Z" fill="' + hair + '"/>';
+  if (P.split < 100) s += '<line x1="' + sx + '" y1="0" x2="' + sx + '" y2="440" stroke="#fff" stroke-width="2"/><text x="' + (Math.max(8, +sx - 8)) + '" y="428" text-anchor="end" font-family="Inter, Arial" font-size="12" font-weight="600" fill="#142120">Con maquillaje</text><text x="' + (Math.min(352, +sx + 8)) + '" y="428" font-family="Inter, Arial" font-size="12" font-weight="600" fill="#142120">Sin</text>';
+  return s + '</svg>';
+}
+function updateFace() {
+  const f = document.getElementById('face'); if (f) { f.innerHTML = faceSVG(); return; }
+  drawStage();
+}
+
+/* ---------- fotos del MVP: aparecen solas cuando existen en la carpeta de imágenes ---------- */
+const IMGDIR = 'img/';
+/* en la versión de un solo archivo las fotos vienen incrustadas; se pasan a blob: para que la página siga rápida */
+const FDATA = {/*FDATA*/};
+Object.keys(FDATA).forEach(k => { try { const b = atob(FDATA[k].split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); FDATA[k] = URL.createObjectURL(new Blob([u], { type: 'image/jpeg' })); } catch (e) {} });
+function F(n) { return FDATA[n] || IMGDIR + n + '.jpg'; }
+const FOTOS = ['01_frasco_M2-N', '02_linea_9_frascos', '03_caja_y_frasco', '04_kit_9_muestras', '05_abanico_tonos', '06_swatches_9_tonos', '07_textura', '08_prueba_mandibula', '09_modelos_3_profundidades', '10_unboxing', '11_activacion_universidad', '12_recompra_celular', '13_post_cual_es_tu_codigo', '14_portada_reel_subtono', '15_banner_web', '16_logo_mi_tono', '17_rutina_M2-N', '18_rutinas_3_subtonos', '19_retrato_M1', '20_retrato_M2', '21_retrato_M3', '22_retrato_M1-F', '23_retrato_M2-C', '24_retrato_M3-F', '25_paso1_puntos', '26_paso2_difuminar', '27_paso3_resultado', '28_historia_kit', '29_historia_activacion'];
+const AV = {};
+function cargarFotos() { return Promise.all(FOTOS.map(n => new Promise(res => { const im = new Image(); im.onload = () => { AV[n] = im; res(); }; im.onerror = () => res(); im.src = F(n); }))); }
+function foto(n, cls, alt) { return AV[n] ? '<img class="' + (cls || 'ph') + '" src="' + F(n) + '" alt="' + (alt || 'Imagen referencial de Mi Tono') + '">' : ''; }
+function gal(list) { const h = list.map(n => foto(n, 'gimg')).join(''); return h ? '<div class="gal">' + h + '</div>' : ''; }
+
+/* ---------- probador con foto real (modelo o foto propia, solo en el navegador) ---------- */
+const MODELOS = [{ id: 'M1', f: '19_retrato_M1', c: 'M1-N', n: 'Media' }, { id: 'M2', f: '20_retrato_M2', c: 'M2-N', n: 'Morena' }, { id: 'M3', f: '21_retrato_M3', c: 'M3-N', n: 'Profunda' }, { id: 'M1F', f: '22_retrato_M1-F', c: 'M1-F', n: 'Media rosada' }, { id: 'M2C', f: '23_retrato_M2-C', c: 'M2-C', n: 'Morena dorada' }, { id: 'M3F', f: '24_retrato_M3-F', c: 'M3-F', n: 'Profunda rojiza' }];
+const GEO0 = { x: 0.5, y: 0.42, ry: 0.2, ar: 0.75, eyeV: -0.1, mouthV: 0.5, eyeU: 0.38, lipW: 0.27, jawU: 0.72 };
+/* medidas tomadas de los 6 retratos (ojos al 40 % del alto, boca al 54 %, mentón al 61 %) */
+const GEO_RETRATO = { x: 0.5, y: 0.438, ry: 0.17, ar: 0.827, eyeV: -0.229, mouthV: 0.588, eyeU: 0.463, lipW: 0.366, jawU: 0.6 };
+const GEO = {};
+let FOTO = null, DRAG = null;
+function geoKey() { return S.pr.mode === 'foto' ? 'foto' : S.pr.model; }
+function geoN() { const k = geoKey(); if (!GEO[k]) GEO[k] = Object.assign({}, GEO0, k === 'foto' ? { y: 0.45, ry: 0.26 } : GEO_RETRATO, (k === 'M3' || k === 'M3F') ? { ar: 0.85 } : {}); return GEO[k]; }
+function fuente() { if (S.pr.mode === 'foto') return FOTO ? FOTO.img : null; const m = MODELOS.find(x => x.id === S.pr.model); return m && AV[m.f] ? AV[m.f] : null; }
+function rgba(h, a) { const p = hx(h); return 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')'; }
+function blob(ctx, x, y, rx, ry, col, a, rot, hard) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(Math.max(rx, 0.1), Math.max(ry, 0.1));
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, rgba(col, a)); g.addColorStop(hard || 0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+/* respaldo sin internet: el maquillaje se ubica con un óvalo (calibrado para las 6 modelos, ajustable a mano) */
+function maquillajeOvalo(ctx, W, H) {
+  const n = geoN();
+  const g = { cx: n.x * W, cy: n.y * H, ry: n.ry * H }; g.rx = n.ar * g.ry;
+  const Pt = (u, v) => [g.cx + u * g.rx, g.cy + v * g.ry];
+  const L = look(), on = S.pr.on, I = S.pr.int, sx = W * S.pr.split / 100, eV = n.eyeV, mV = n.mouthV, eU = n.eyeU || 0.38, lW = n.lipW || 0.27, jU = n.jawU || 0.72;
+  const op = (m) => { ctx.globalCompositeOperation = m; };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, sx, H); ctx.clip();
+  if (on.base) {
+    const off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d');
+    blob(o, g.cx, g.cy, g.rx * 0.98, g.ry, L.base, 0.5, 0, 0.78);
+    o.globalCompositeOperation = 'destination-out';
+    [-1, 1].forEach(s => { const e = Pt(s * eU, eV); blob(o, e[0], e[1], g.rx * 0.25, g.ry * 0.1, '#000000', 1, 0, 0.55); const b = Pt(s * eU, eV - 0.2); blob(o, b[0], b[1], g.rx * 0.24, g.ry * 0.05, '#000000', 0.8, 0, 0.4); });
+    const mo = Pt(0, mV); blob(o, mo[0], mo[1], g.rx * (lW + 0.03), g.ry * 0.11, '#000000', 1, 0, 0.6);
+    op('source-over'); ctx.drawImage(off, 0, 0);
+  }
+  [-1, 1].forEach(s => {
+    let p;
+    if (on.corrector) { p = Pt(s * eU * 0.95, eV + 0.13); op('source-over'); blob(ctx, p[0], p[1], g.rx * 0.22, g.ry * 0.075, L.corr, 0.32, s * 0.15, 0.2); }
+    if (on.contorno) {
+      op('multiply');
+      p = Pt(s * 0.66, eV + 0.45); blob(ctx, p[0], p[1], g.rx * 0.3, g.ry * 0.07, L.con[1], 0.35 * I, -s * 0.45, 0.1);
+      p = Pt(s * 0.8, -0.5); blob(ctx, p[0], p[1], g.rx * 0.13, g.ry * 0.22, L.con[1], 0.28 * I, 0, 0.1);
+      p = Pt(s * jU, 0.62); blob(ctx, p[0], p[1], g.rx * 0.2, g.ry * 0.12, L.con[1], 0.3 * I, 0, 0.1);
+      p = Pt(s * 0.42, 0.88); blob(ctx, p[0], p[1], g.rx * 0.22, g.ry * 0.1, L.con[1], 0.28 * I, 0, 0.1);
+      p = Pt(s * 0.12, eV + 0.22); blob(ctx, p[0], p[1], g.rx * 0.035, g.ry * 0.16, L.con[1], 0.22 * I, 0, 0.2);
+    }
+    if (on.rubor) { p = Pt(s * 0.5, eV + 0.42); op('soft-light'); blob(ctx, p[0], p[1], g.rx * 0.24, g.ry * 0.14, L.rub[1], 0.8 * I, 0, 0.1); op('source-over'); blob(ctx, p[0], p[1], g.rx * 0.22, g.ry * 0.12, L.rub[1], 0.13 * I, 0, 0.1); }
+    if (on.ilum) { p = Pt(s * 0.52, eV + 0.24); op('screen'); blob(ctx, p[0], p[1], g.rx * 0.2, g.ry * 0.05, L.ilu[1], 0.35 * I, -s * 0.3, 0.2); }
+    if (on.sombra) { p = Pt(s * eU, eV - 0.09); op('multiply'); blob(ctx, p[0], p[1], g.rx * 0.25, g.ry * 0.085, L.som[1], 0.45, 0, 0.3); }
+  });
+  if (on.ilum) { op('screen'); let p = Pt(0, eV + 0.2); blob(ctx, p[0], p[1], g.rx * 0.045, g.ry * 0.17, L.ilu[1], 0.3 * I, 0, 0.2); p = Pt(0, -0.55); blob(ctx, p[0], p[1], g.rx * 0.16, g.ry * 0.1, L.ilu[1], 0.25 * I, 0, 0.1); p = Pt(0, mV - 0.11); blob(ctx, p[0], p[1], g.rx * 0.07, g.ry * 0.02, L.ilu[1], 0.3 * I, 0, 0.2); }
+  if (on.labial) { const p = Pt(0, mV); op('multiply'); blob(ctx, p[0], p[1], g.rx * lW, g.ry * 0.085, L.lab[1], 0.45, 0, 0.55); op('soft-light'); blob(ctx, p[0], p[1], g.rx * lW, g.ry * 0.085, L.lab[1], 0.6, 0, 0.55); }
+  ctx.restore(); op('source-over');
+  if (S.pr.adjust) {
+    ctx.save(); ctx.setLineDash([10, 7]); ctx.lineWidth = Math.max(2, W / 260); ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.rx, g.ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle = '#5CC7BE';
+    [[eV, eU], [mV, lW]].forEach(([v, w]) => { const a = Pt(-w, v), b = Pt(w, v); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+    ctx.fillStyle = '#5CC7BE'; [-1, 1].forEach(s => { const e = Pt(s * eU, eV); ctx.beginPath(); ctx.arc(e[0], e[1], Math.max(4, W / 110), 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+}
+function rotulos(ctx, W, H) {
+  const sx = W * S.pr.split / 100;
+  if (S.pr.split < 100) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 1, 0, 2, H); ctx.font = '600 ' + Math.round(H * 0.024) + 'px Inter, Arial, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('Con maquillaje', sx - 8, H - 14); ctx.textAlign = 'left'; ctx.fillText('Sin', sx + 8, H - 14); }
+}
+function drawStage() {
+  const cv = document.getElementById('cv'); if (!cv || S.pr.mode === 'cam') return;
+  const img = fuente(); if (!img) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); ctx.drawImage(img, 0, 0, W, H);
+  const lm = puntos(img);
+  if (lm) { if (!PIEL.has(img)) PIEL.set(img, muestraPiel(ctx, W, H, lm)); maquillajeLM(ctx, W, H, lm, PIEL.get(img)); } else maquillajeOvalo(ctx, W, H);
+  rotulos(ctx, W, H); estadoMP();
+}
+/* color real de la piel en la foto (mejillas y frente), para que la base del código correcto "desaparezca" */
+const PIEL = new WeakMap();
+function muestraPiel(ctx, W, H, lm) {
+  let r = 0, g = 0, b = 0, n = 0; const s = Math.max(2, Math.round(W * 0.006));
+  try {
+    [50, 280, 101, 330, 151, 108, 337].forEach(i => { const x = Math.round(lm[i].x * W), y = Math.round(lm[i].y * H), d = ctx.getImageData(x - s, y - s, 2 * s + 1, 2 * s + 1).data; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; } });
+  } catch (e) { return null; }
+  return n ? [r / n, g / n, b / n] : null;
+}
+function colorBase(piel) {
+  const L = look(); if (!piel) return L.base;
+  const m = S.pr.mode === 'modelo' ? MODELOS.find(x => x.id === S.pr.model) : null;
+  const ref = m ? T(m.c) : TONOS.map(t => { const h = hx(t.hex); return [t, (h[0] - piel[0]) ** 2 + (h[1] - piel[1]) ** 2 + (h[2] - piel[2]) ** 2]; }).sort((a, z) => a[1] - z[1])[0][0];
+  const b = hx(L.base), r = hx(ref.hex);
+  return '#' + [0, 1, 2].map(i => Math.max(0, Math.min(255, Math.round(piel[i] + (b[i] - r[i])))).toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- filtro: detección automática de la cara con MediaPipe Face Landmarker (478 puntos); corre en el navegador ---------- */
+const MPV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP = { st: 'off', p: null, pv: null, m: null, fs: null, fl: null, flv: null };
+const LMK = new WeakMap();
+let CAM = null, CAMERR = '';
+function crearFL(modo, gpu) {
+  return MP.m.FaceLandmarker.createFromOptions(MP.fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: gpu ? 'GPU' : 'CPU' }, runningMode: modo, numFaces: 1 });
+}
+function cargarMP() {
+  if (MP.p) return MP.p;
+  MP.st = 'cargando';
+  MP.p = import(MPV + '/vision_bundle.mjs')
+    .then(m => { MP.m = m; return m.FilesetResolver.forVisionTasks(MPV + '/wasm'); })
+    .then(fs => { MP.fs = fs; return crearFL('IMAGE', false); })
+    .then(fl => { MP.fl = fl; MP.st = 'listo'; })
+    .catch(e => { MP.st = 'error'; console.warn('Detección de cara no disponible:', e); })
+    .then(() => { if (document.getElementById('cv') && S.pr.mode !== 'cam') render(); });
+  return MP.p;
+}
+function cargarMPV() {
+  if (MP.pv) return MP.pv;
+  MP.pv = cargarMP().then(() => { if (MP.st !== 'listo') throw new Error('sin detector'); return crearFL('VIDEO', true).catch(() => crearFL('VIDEO', false)); })
+    .then(fl => { MP.flv = fl; }).catch(() => { MP.st = 'error'; });
+  return MP.pv;
+}
+function puntos(img) {
+  const c = LMK.get(img);
+  if (c !== undefined) return Array.isArray(c) ? c : null;
+  if (MP.st === 'off') { cargarMP(); return null; }
+  if (MP.st !== 'listo') return null;
+  try { const r = MP.fl.detect(img), f = r.faceLandmarks && r.faceLandmarks[0]; LMK.set(img, f && f.length ? f : 'none'); return f && f.length ? f : null; }
+  catch (e) { LMK.set(img, 'none'); return null; }
+}
+function estadoMP() {
+  const e = document.getElementById('mpst'); if (!e) return;
+  let t = '';
+  if (S.pr.mode === 'cam') t = !CAM ? '' : MP.st === 'error' ? 'No se pudo cargar el detector de cara: revisa tu conexión a internet.' : !MP.flv ? '⏳ Preparando el filtro…' : CAM.lm ? '✓ Filtro activo: muévete y el maquillaje te sigue.' : 'Pon tu cara de frente a la cámara, con buena luz.';
+  else {
+    const img = S.pr.mode === 'modelo' || S.pr.mode === 'foto' ? fuente() : null, c = img ? LMK.get(img) : undefined;
+    if (img) t = MP.st === 'error' ? 'No se pudo cargar la detección automática (necesita internet): el maquillaje usa el óvalo y puedes ajustarlo a mano.' : Array.isArray(c) ? '✓ Cara detectada: el maquillaje sigue los rasgos de la cara.' : c === 'none' ? 'No encontramos una cara de frente en esta foto: ajusta el óvalo a mano.' : '⏳ Detectando la cara…';
+  }
+  if (e.textContent !== t) e.textContent = t;
+}
+const MESH = {
+  oval: [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109],
+  ojoD: [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246], ojoI: [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
+  cejaD: [70, 63, 105, 66, 107, 55, 65, 52, 53, 46], cejaI: [300, 293, 334, 296, 336, 285, 295, 282, 283, 276],
+  labE: [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], labI: [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191]
+};
+const LADOS = [
+  { ojo: [33, 133], bajo: [230, 231, 229], mej: [50, 205], sd: 234, lado: 93, boca: 61, sien: [54, 127], quij: [172, 136], nariz: [193, 48], par: [33, 246, 161, 160, 159, 158, 157, 173, 133], ceja: [46, 53, 52, 65, 55] },
+  { ojo: [263, 362], bajo: [450, 451, 449], mej: [280, 425], sd: 454, lado: 323, boca: 291, sien: [284, 356], quij: [397, 365], nariz: [417, 278], par: [263, 466, 388, 387, 386, 385, 384, 398, 362], ceja: [276, 283, 282, 295, 285] }
+];
+const POOL = [];
+function maquillajeLM(ctx, W, H, lm, piel) {
+  const P = (i) => [lm[i].x * W, lm[i].y * H], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const prom = (idx) => idx.map(P).reduce((a, p) => [a[0] + p[0] / idx.length, a[1] + p[1] / idx.length], [0, 0]);
+  const fw = d(P(234), P(454)), L = look(), on = S.pr.on, I = S.pr.int, sx = W * S.pr.split / 100;
+  const op = (m) => { ctx.globalCompositeOperation = m; };
+  let pi = 0;
+  const capa = (blur) => { const c = POOL[pi] || (POOL[pi] = document.createElement('canvas')); pi++; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const o = c.getContext('2d'); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.filter = 'none'; o.clearRect(0, 0, W, H); o.filter = 'blur(' + Math.max(0.5, blur).toFixed(1) + 'px)'; return [c, o]; };
+  const traza = (o, idx, k) => { const c = prom(idx); idx.map(P).forEach((p, j) => { const x = c[0] + (p[0] - c[0]) * k, y = c[1] + (p[1] - c[1]) * k; j ? o.lineTo(x, y) : o.moveTo(x, y); }); o.closePath(); };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, sx, H); ctx.clip();
+  if (on.base) {
+    const [c, o] = capa(fw * 0.03);
+    o.fillStyle = rgba(colorBase(piel), 0.55); o.beginPath(); traza(o, MESH.oval, 0.97); o.fill();
+    o.globalCompositeOperation = 'destination-out'; o.filter = 'blur(' + (fw * 0.012).toFixed(1) + 'px)'; o.fillStyle = '#000';
+    o.beginPath(); traza(o, MESH.ojoD, 1.5); traza(o, MESH.ojoI, 1.5); o.fill();
+    o.globalAlpha = 0.8; o.beginPath(); traza(o, MESH.cejaD, 1.15); traza(o, MESH.cejaI, 1.15); o.fill();
+    o.globalAlpha = 1; o.beginPath(); traza(o, MESH.labE, 1.06); o.fill();
+    op('source-over'); ctx.drawImage(c, 0, 0);
+  }
+  LADOS.forEach(q => {
+    const e0 = P(q.ojo[0]), e1 = P(q.ojo[1]), ew = d(e0, e1);
+    if (on.corrector) { const c = prom(q.bajo); op('source-over'); blob(ctx, c[0], c[1] + fw * 0.012, ew * 0.6, fw * 0.035, L.corr, 0.32, ang(e0, e1), 0.2); }
+    if (on.contorno) {
+      op('multiply');
+      const a = P(q.lado), b = P(q.boca), c = mix(a, b, 0.3); blob(ctx, c[0], c[1] - fw * 0.025, fw * 0.14, fw * 0.045, L.con[1], 0.27 * I, ang(a, b), 0);
+      let t = mix(P(q.sien[0]), P(q.sien[1]), 0.55); blob(ctx, t[0], t[1], fw * 0.05, fw * 0.1, L.con[1], 0.28 * I, 0, 0.1);
+      const j0 = P(q.quij[0]), j1 = P(q.quij[1]); t = mix(j0, j1, 0.5); blob(ctx, t[0], t[1], fw * 0.09, fw * 0.045, L.con[1], 0.3 * I, ang(j0, j1), 0.1);
+      const n0 = P(q.nariz[0]), n1 = P(q.nariz[1]); t = mix(n0, n1, 0.5); blob(ctx, t[0], t[1], d(n0, n1) * 0.5, fw * 0.012, L.con[1], 0.22 * I, ang(n0, n1), 0.2);
+    }
+    if (on.rubor) { const c = mix(P(q.mej[0]), P(q.mej[1]), 0.5), sd = P(q.sd); op('soft-light'); blob(ctx, c[0], c[1], fw * 0.13, fw * 0.075, L.rub[1], 0.5 * I, (sd[0] < c[0] ? 0.3 : -0.3), 0); op('source-over'); blob(ctx, c[0], c[1], fw * 0.12, fw * 0.068, L.rub[1], 0.08 * I, (sd[0] < c[0] ? 0.3 : -0.3), 0); }
+    if (on.ilum) { const c0 = [e0[0], e0[1] + ew * 0.6], sd = P(q.sd), c = mix(c0, sd, 0.28); op('screen'); blob(ctx, c[0], c[1], d(c0, sd) * 0.33, fw * 0.02, L.ilu[1], 0.26 * I, ang(c0, sd) - 0.25 * Math.sign(sd[0] - c0[0]), 0.1); }
+    if (on.sombra) {
+      const lid = q.par.map(P), bm = prom(q.ceja), lc = prom(q.par), dx = (bm[0] - lc[0]) * 0.55, dy = (bm[1] - lc[1]) * 0.55;
+      const [c, o] = capa(fw * 0.012); o.fillStyle = rgba(L.som[1], 0.6); o.beginPath();
+      lid.forEach((p, j) => { j ? o.lineTo(p[0], p[1]) : o.moveTo(p[0], p[1]); });
+      lid.slice().reverse().forEach((p, j) => { const k = 0.35 + 0.65 * Math.sin(Math.PI * j / (lid.length - 1)); o.lineTo(p[0] + dx * k, p[1] + dy * k); });
+      o.closePath(); o.fill(); op('multiply'); ctx.drawImage(c, 0, 0);
+    }
+  });
+  if (on.ilum) { op('screen'); const a = P(6), b = P(4); let c = mix(a, b, 0.5); blob(ctx, c[0], c[1], fw * 0.02, d(a, b) * 0.5, L.ilu[1], 0.3 * I, ang(a, b) - Math.PI / 2, 0.2); c = P(151); blob(ctx, c[0], c[1], fw * 0.12, fw * 0.06, L.ilu[1], 0.25 * I, 0, 0.1); c = P(0); blob(ctx, c[0], c[1] - fw * 0.018, fw * 0.035, fw * 0.01, L.ilu[1], 0.3 * I, 0, 0.2); }
+  if (on.labial) {
+    const [c, o] = capa(fw * 0.004); o.fillStyle = L.lab[1]; o.beginPath(); traza(o, MESH.labE, 1); traza(o, MESH.labI, 1); o.fill('evenodd');
+    op('multiply'); ctx.globalAlpha = 0.45; ctx.drawImage(c, 0, 0); op('soft-light'); ctx.globalAlpha = 0.6; ctx.drawImage(c, 0, 0); ctx.globalAlpha = 1;
+  }
+  ctx.restore(); op('source-over');
+}
+/* cámara en vivo: el video no se graba ni se sube; se dibuja en espejo con el maquillaje encima */
+async function iniciarCam() {
+  if (CAM) return;
+  CAMERR = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { CAMERR = 'Este navegador no deja usar la cámara aquí. Abre la tienda en Chrome o usa «Tu foto».'; render(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = stream;
+    v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0'; document.body.appendChild(v); v.play().catch(() => {});
+    CAM = { stream, video: v, lm: null, t: -1 };
+    cargarMPV(); render(); requestAnimationFrame(loopCam);
+  } catch (e) { CAMERR = 'No se pudo abrir la cámara. Revisa el permiso del navegador o usa «Tu foto».'; render(); }
+}
+function pararCam() { if (!CAM) return; CAM.stream.getTracks().forEach(t => t.stop()); CAM.video.remove(); CAM = null; }
+function loopCam() {
+  if (!CAM) return;
+  const cv = document.getElementById('cv');
+  if (!cv || S.pr.mode !== 'cam') { pararCam(); return; }
+  const v = CAM.video;
+  if (v.readyState >= 2 && v.videoWidth) {
+    const sc = Math.min(1, 900 / v.videoHeight), w = Math.round(v.videoWidth * sc), h = Math.round(v.videoHeight * sc);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d'); ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(v, 0, 0, w, h); ctx.restore();
+    if (MP.flv && v.currentTime !== CAM.t) {
+      CAM.t = v.currentTime;
+      try {
+        const r = MP.flv.detectForVideo(v, performance.now()), f = r.faceLandmarks && r.faceLandmarks[0];
+        if (f && f.length) { const nv = f.map(p => ({ x: 1 - p.x, y: p.y })); CAM.lm = CAM.lm ? CAM.lm.map((p, i) => ({ x: p.x * 0.45 + nv[i].x * 0.55, y: p.y * 0.45 + nv[i].y * 0.55 })) : nv; } else CAM.lm = null;
+      } catch (e) {}
+    }
+    if (CAM.lm) { CAM.n = (CAM.n || 0) + 1; if (CAM.n % 15 === 1) { const pz = muestraPiel(ctx, w, h, CAM.lm); if (pz) CAM.piel = CAM.piel ? CAM.piel.map((x, i) => x * 0.7 + pz[i] * 0.3) : pz; } maquillajeLM(ctx, w, h, CAM.lm, CAM.piel); }
+    rotulos(ctx, w, h);
+  }
+  estadoMP();
+  requestAnimationFrame(loopCam);
+}
+function kitPrice() {
+  if (S.kitMode === 'ab') { if (!S.kitVar) { S.kitVar = Math.random() < 0.5 ? 5 : 10; persist(); } return S.kitVar; }
+  return +S.kitMode;
+}
+const price = (i) => i.id === 'base' ? BASE : i.price;
+
+function chip(t) { return '<span class="chip-card"><span class="sw" style="background:' + t.hex + '"></span><span class="lab"><span class="code">' + t.c + '</span><span class="name">' + t.n + '</span></span></span>'; }
+function bottle(t) { return '<div class="bottle" style="--tone:' + t.hex + '"><span class="pump"></span><span class="neck"></span><span class="glass"></span><span class="label"><b>MI TONO</b><span>' + t.c + '</span></span></div>'; }
+function kitbox() { return '<div class="kitbox" aria-label="Kit con 9 muestras">' + TONOS.map(t => '<div class="sachet"><i style="background:' + t.hex + '"></i><span>' + t.c + '</span></div>').join('') + '</div>'; }
+function payLogos() { return '<span class="logos">' + ['yape', 'plin', 'visa', 'mastercard'].map(k => logo(k)).join('') + '</span>'; }
+function grid9(act, selected) {
+  let h = '<div class="g9"><span></span><span class="h c">Cálido</span><span class="h c">Neutro</span><span class="h c">Frío</span>';
+  [1, 2, 3].forEach(p => {
+    h += '<span class="h r">' + p + ' · ' + PROF[p] + '</span>';
+    TONOS.filter(t => t.p === p).forEach(t => { h += '<button class="chipbtn" type="button" data-act="' + act + '" data-v="' + t.c + '" aria-pressed="' + (t.c === selected) + '" aria-label="' + t.c + ' ' + t.n + '">' + chip(t) + '</button>'; });
+  });
+  return h + '</div>';
+}
+function cartCount() { return S.cart.reduce((a, i) => a + i.qty, 0); }
+function totals() {
+  const sub = S.cart.reduce((a, i) => a + price(i) * i.qty, 0);
+  const desc = S.couponOk && S.cart.some(i => i.id === 'base') ? kitPrice() : 0;
+  const env = S.cart.length ? ENVIO[S.ship].p : 0;
+  return { sub, desc, env, tot: Math.max(0, sub - desc + env) };
+}
+function itemName(i) { return i.id === 'base' ? 'Base Mi Tono 30 ml · ' + i.code : 'Kit de 9 muestras (todos los tonos)'; }
+function itemHex(i) { return i.id === 'base' ? T(i.code).hex : 'conic-gradient(' + TONOS.map(t => t.hex).join(',') + ')'; }
+function addItem(item) {
+  const k = S.cart.find(i => i.id === item.id && i.code === item.code && i.price === item.price);
+  if (k) k.qty += item.qty; else S.cart.push(item);
+  persist(); location.hash = 'carrito';
+}
+const kitItem = () => ({ id: 'kit', qty: 1, price: kitPrice() });
+
+const V = {};
+V.inicio = () => {
+  const reco = S.myCode ? '<div class="card band"><div class="stack" style="gap:6px"><span class="eyebrow">Tu código guardado</span><h3>Recompra tu ' + S.myCode + ' · ' + T(S.myCode).n + '</h3><p class="muted">El mismo tono de siempre, en un toque.</p></div><button class="btn btn-primary" data-act="reorder">Recomprar ' + S.myCode + '</button></div>' : '';
+  return '<div class="hero"><div><span class="eyebrow">Base híbrida · 9 tonos con código</span><h1>Tu tono tiene <em>código</em>.</h1><p class="lead">Encuéntralo una vez y vuelve a pedirlo siempre igual. Cada frasco lleva un código de profundidad y subtono que no cambia de un lote a otro.</p><div class="row" style="margin-top:24px"><a class="btn btn-primary" href="#tienda">Comprar</a><a class="btn btn-ghost" href="#kit">Probar los 9 tonos · ' + solc(kitPrice()) + '</a></div><div class="row" style="margin-top:18px"><span class="muted mono" style="font-size:13px">Paga con</span>' + payLogos() + '</div></div>' + (AV['15_banner_web'] || AV['09_modelos_3_profundidades'] ? '<div class="heroimg">' + (foto('15_banner_web') || foto('09_modelos_3_profundidades')) + '</div>' : '<div class="fan" id="fan"></div>') + '</div>' + reco +
+    '<div class="sec"><span class="eyebrow">Cómo funciona</span><div class="steps"><div class="step">' + foto('08_prueba_mandibula', 'stepimg') + '<span class="n">Paso 1</span><h3>Prueba los 9 tonos</h3><p>El kit trae una muestra de cada código. Pruébalas junto a la mandíbula con luz de día: la tuya es la que desaparece.</p></div><div class="step">' + foto('01_frasco_M2-N', 'stepimg') + '<span class="n">Paso 2</span><h3>Compra tu código</h3><p>Pide la base de 30 ml con tu código. Lo que pagaste por el kit se descuenta con el cupón MIKIT.</p></div><div class="step">' + foto('12_recompra_celular', 'stepimg') + '<span class="n">Paso 3</span><h3>Recompra siempre igual</h3><p>Tu código va en el frasco y queda guardado. Pides el mismo y recibes el mismo tono.</p></div></div></div>' +
+    '<div class="sec"><span class="eyebrow">La guía</span><h2>9 tonos, un solo sistema.</h2>' + grid9('goto-base', '') + '<p class="muted" style="font-size:13px">Toca un tono para comprarlo. Colores referenciales: el tono real lo fija la muestra patrón de cada código, que se mide en cada lote (diferencia de color ΔE menor a 1). ¿No sabes por dónde empezar? <a href="#quiz">Haz el quiz</a>.</p></div>' +
+    '<div class="card band"><div class="stack" style="gap:6px"><span class="eyebrow">Probador virtual</span><h3>Mira cómo se ve tu código y arma tu rutina</h3><p class="muted">Prueba la base en una piel ilustrada y agrega corrector, contorno, rubor, iluminador, sombras y labial según tu código.</p></div><a class="btn btn-primary" href="#probador">Abrir el probador</a></div>' +
+    (AV['11_activacion_universidad'] ? '<div class="bandimg">' + foto('11_activacion_universidad') + '</div>' : '') +
+    '<div class="card band"><div class="stack" style="gap:6px"><span class="eyebrow">Activaciones</span><h3>Pruébatelo en persona</h3><p class="muted">En universidades y con maquilladores aliados: te prueban los subtonos de tu profundidad y te dicen tu código. Ahí también puedes recoger tu kit.</p></div><a class="btn btn-ghost" href="#activacion">Ver cómo funciona</a></div>';
+};
+V.tienda = () => '<div class="view-head"><span class="eyebrow">Tienda</span><h2>Elige por código.</h2><p class="lead">Si no sabes tu código, empieza por el kit con los 9 tonos.</p></div><div class="prods">' +
+  '<div class="card prod"><div class="vis">' + (foto('04_kit_9_muestras') || kitbox()) + '</div><div class="info"><h3>Kit de 9 muestras</h3><p class="muted">Una muestra de cada código para encontrar el tuyo en casa. Lo que pagas se descuenta de tu primera base con el cupón MIKIT.</p><div class="row" style="justify-content:space-between"><span class="price">' + solc(kitPrice()) + '</span><a class="btn btn-primary" href="#kit">Ver el kit</a></div></div></div>' +
+  '<div class="card prod"><div class="vis">' + (foto('01_frasco_M2-N') || bottle(T(S.sel))) + '</div><div class="info"><h3>Base Mi Tono 30 ml</h3><p class="muted">Base híbrida con tu código impreso. Cambio de tono gratis en tu primera compra.</p><div class="strip">' + TONOS.map(t => '<i style="background:' + t.hex + '"></i>').join('') + '</div><div class="row" style="justify-content:space-between"><span class="price">S/ 59,90</span><a class="btn btn-primary" href="#base">Elegir tono</a></div></div></div></div>';
+V.base = () => { const t = T(S.sel); return '<div class="pdp"><div class="card vis">' + bottle(t) + '<div style="text-align:center"><div class="mono" style="font-size:26px;font-weight:600">' + t.c + '</div><div class="muted">' + t.n + ' · profundidad ' + t.p + ' · subtono ' + t.s.toLowerCase() + '</div></div>' + gal(['02_linea_9_frascos', '03_caja_y_frasco', '07_textura']) + '</div><div class="stack"><a href="#tienda" class="muted" style="font-size:14px">← Tienda</a><span class="eyebrow">Base Mi Tono · 30 ml</span><h2>Elige tu código</h2>' + grid9('pick', S.sel) + '<p class="muted" style="font-size:14px">¿No sabes tu código? Prueba el <a href="#kit">kit de 9 muestras</a>, <a href="#quiz">haz el quiz</a> o <a href="#probador">mira cómo se ve en el probador</a>.</p><div class="row" style="justify-content:space-between"><span class="price">S/ 59,90</span><div class="row"><div class="qty"><button type="button" data-act="qty" data-v="-1" aria-label="Quitar uno">−</button><span>' + S.qty + '</span><button type="button" data-act="qty" data-v="1" aria-label="Agregar uno">+</button></div><button class="btn btn-primary" data-act="add-base">Agregar al carrito</button></div></div></div></div>'; };
+V.kit = () => {
+  const p = kitPrice();
+  const op = S.opinDone ? '<p class="muted" style="font-size:14px">¡Gracias por tu opinión!</p>' : '<div class="seg">' + [['barato', 'Barato'], ['justo', 'Justo'], ['caro', 'Caro']].map(o => '<button type="button" data-act="opin" data-v="' + o[0] + '"><b>' + o[1] + '</b></button>').join('') + '</div>';
+  return '<div class="pdp"><div class="card vis">' + (foto('04_kit_9_muestras', 'pdpimg') || kitbox()) + gal(['05_abanico_tonos', '06_swatches_9_tonos', '08_prueba_mandibula']) + '<p class="muted" style="text-align:center;font-size:14px">9 muestras de 0,5 ml, una por código, en un sobre con la guía de uso.</p></div><div class="stack"><a href="#tienda" class="muted" style="font-size:14px">← Tienda</a><span class="eyebrow">Kit de 9 muestras</span><h2>Prueba todos los tonos en casa.</h2><p class="lead">Aplica un poco de cada muestra en franjas junto a la mandíbula, con luz de día. La que desaparece en tu piel es tu código.</p><div class="row" style="justify-content:space-between"><span class="price">' + solc(p) + '</span><button class="btn btn-primary" data-act="add-kit">Agregar al carrito</button></div><p class="muted" style="font-size:14px">Se descuenta de tu primera base con el cupón MIKIT. Puedes recogerlo gratis en una activación.</p><div class="card" style="padding:16px;display:grid;gap:10px"><b>¿Qué te parece ' + solc(p) + ' por las 9 muestras?</b>' + op + '</div></div></div>';
+};
+V.quiz = () => {
+  const q = S.quiz, preg = [
+    ['p', '¿Cómo describirías tu piel sin maquillaje?', [['1', 'Media', 'Trigueña clara'], ['2', 'Morena', 'Canela o trigueña'], ['3', 'Profunda', 'Morena oscura']]],
+    ['v', '¿De qué color se ven las venas de tu muñeca?', [['C', 'Verdosas', 'Tiran a oliva'], ['N', 'No sé decir', 'Entre verde y azul'], ['F', 'Azuladas', 'O moradas']]],
+    ['j', '¿Qué joyas te favorecen más?', [['C', 'Dorado', 'El plateado me apaga'], ['N', 'Ambos', 'Me quedan los dos'], ['F', 'Plateado', 'El dorado se ve fuerte']]],
+    ['s', '¿Qué te pasa con el sol?', [['C', 'Me bronceo', 'Casi nunca me quemo'], ['N', 'Me quemo y luego me bronceo', 'Un poco de los dos'], ['F', 'Me pongo rosada', 'Me quemo fácil']]]];
+  let h = '<div class="view-head"><span class="eyebrow">Mi código</span><h2>Cuatro preguntas, con luz de día.</h2></div><div class="checkout"><div class="stack">';
+  preg.forEach((x, i) => { h += '<div class="stack" style="gap:10px"><h3><span class="mono" style="color:var(--accent);font-size:13px">' + (i + 1) + '/4</span> ' + x[1] + '</h3><div class="seg">' + x[2].map(o => '<button type="button" data-act="quiz" data-k="' + x[0] + '" data-v="' + o[0] + '" aria-pressed="' + (q[x[0]] === o[0]) + '"><b>' + o[1] + '</b>' + o[2] + '</button>').join('') + '</div></div>'; });
+  h += '</div><div class="card sum" style="justify-items:center;text-align:center">';
+  if (q.p && q.v && q.j && q.s) {
+    const vot = { C: 0, N: 0, F: 0 }; [q.v, q.j, q.s].forEach(x => vot[x]++);
+    const sub = vot.C >= 2 ? 'C' : vot.F >= 2 ? 'F' : 'N', t = T('M' + q.p + '-' + sub);
+    h += '<span class="eyebrow">Tu código probable</span>' + bottle(t) + '<h3>' + t.c + ' · ' + t.n + '</h3><p class="muted" style="font-size:14px">Confírmalo con el kit de 9 muestras antes de comprar la base.</p><div class="row" style="justify-content:center"><button class="btn btn-primary" data-act="add-kit">Pedir kit · ' + solc(kitPrice()) + '</button><button class="btn btn-ghost" data-act="goto-base" data-v="' + t.c + '">Comprar base ' + t.c + '</button><button class="btn btn-ghost" data-act="pr-go" data-v="' + t.c + '">Verlo en el probador</button></div>';
+  } else h += '<span class="eyebrow">Tu resultado</span><p class="muted">Responde las 4 preguntas y aquí aparece tu código con su frasco.</p>';
+  return h + '</div></div>';
+};
+V.probador = () => {
+  const P = S.pr, L = look(), sw = (act, sel) => '<div class="sw9">' + TONOS.map(t => '<div><button type="button" data-act="' + act + '" data-v="' + t.c + '" aria-pressed="' + (t.c === sel) + '" aria-label="' + t.c + ' ' + t.n + '" style="background:' + t.hex + '"></button><small>' + t.c + '</small></div>').join('') + '</div>';
+  const dot = { base: L.base, corrector: L.corr, contorno: L.con[1], rubor: L.rub[1], ilum: L.ilu[1], sombra: L.som[1], labial: L.lab[1] };
+  const opts = (cat, nombre) => '<div class="catrow"><b>' + nombre + '</b><div class="shades">' + ['C', 'N', 'F'].map(s => { const c = RUT[cat][s][cat === 'sombra' ? 0 : L.d - 1]; const sel = (P.pick[cat] || L.sub) === s; return '<button type="button" class="shade" data-act="pr-opt" data-k="' + cat + '" data-v="' + s + '" aria-pressed="' + sel + '"><i style="background:' + c[1] + '"></i>' + c[0] + (s === L.sub ? ' <em>RECOMENDADO</em>' : '') + '</button>'; }).join('') + '</div></div>';
+  const pal = RUT.sombra[L.sub].map(x => x[0].toLowerCase()).join(', ');
+  const disp = MODELOS.filter(m => AV[m.f]);
+  if (P.mode === 'modelo' && disp.length && !disp.find(m => m.id === P.model)) P.model = disp[0].id;
+  const ilus = P.mode === 'ilus' || (P.mode === 'modelo' && !disp.length);
+  const mod = MODELOS.find(m => m.id === P.model), img = ilus || P.mode === 'cam' ? null : fuente(), lmOK = !!(img && puntos(img));
+  const tabs = '<div class="tabs" role="group" aria-label="Tipo de probador">' + [['modelo', 'Modelo real'], ['foto', 'Tu foto'], ['cam', 'Cámara en vivo']].map(m => '<button type="button" data-act="pr-mode" data-v="' + m[0] + '" aria-pressed="' + (P.mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div><input type="file" id="foto" accept="image/*" hidden>';
+  let stage, vd, nota;
+  if (ilus) { stage = '<div id="face">' + faceSVG() + '</div>'; vd = verdict(); nota = 'Simulación ilustrada con colores referenciales. Para confirmar tu código, usa el kit de 9 muestras o una activación.'; }
+  else if (P.mode === 'cam') {
+    stage = CAM ? '<canvas id="cv" width="720" height="900" aria-label="Tu cámara con el maquillaje simulado"></canvas>' : '<div class="empty"><b>Pruébate el maquillaje en vivo</b><span>Activa la cámara del celular o de la computadora: el maquillaje sigue tu cara mientras te mueves. Necesita internet. El video no se graba ni se sube.</span>' + (CAMERR ? '<span style="color:#B3261E;font-weight:600">' + CAMERR + '</span>' : '') + '<button type="button" class="btn btn-primary" data-act="pr-cam">Activar cámara</button></div>';
+    vd = ['', 'Mira el borde de la mandíbula contra el cuello: si no se nota, ese es tu código. Para confirmarlo, usa el kit de 9 muestras.'];
+    nota = 'Filtro en vivo: la cara se detecta en tu navegador y nada se graba. Es una simulación: el tono real se confirma con el kit o en una activación.';
+  }
+  else {
+    if (img) { const sc = Math.min(1, 900 / img.naturalHeight); stage = '<canvas id="cv" width="' + Math.round(img.naturalWidth * sc) + '" height="' + Math.round(img.naturalHeight * sc) + '" aria-label="Foto con el maquillaje simulado"></canvas>'; }
+    else stage = P.mode === 'foto' ? '<div class="empty"><b>Sube una foto de frente</b><span>Con luz de día, sin maquillaje y con el pelo detrás de las orejas. La foto se queda en tu navegador: no se sube ni se guarda.</span><label class="btn btn-primary" for="foto">Elegir foto</label></div>' : '<div class="empty"><b>Faltan los retratos</b><span>Guarda 19_retrato_M1, 20_retrato_M2 y 21_retrato_M3 en la carpeta Imagenes_Mi_Tono y aparecerán aquí.</span></div>';
+    vd = P.mode === 'modelo' && mod && img ? verdict(mod.c) : ['', 'Mira el borde de la mandíbula contra el cuello: si no se nota, ese es tu código. Para confirmarlo, usa el kit de 9 muestras.'];
+    nota = 'El maquillaje se coloca solo sobre los rasgos de la cara (la detección corre en tu navegador; nada se sube). Es una simulación: el tono real se confirma con el kit o en una activación.';
+  }
+  const gn = geoN(), sl = (k, t, a, b) => '<div class="range"><label for="g-' + k + '">' + t + '</label><input type="range" id="g-' + k + '" min="' + a + '" max="' + b + '" value="' + Math.round(gn[k] * 100) + '" data-act="geo" data-k="' + k + '"></div>';
+  const ajuste = img && !lmOK ? '<div class="card adj"><div class="row" style="justify-content:space-between"><b>Ajustar a la cara</b><button class="btn btn-ghost btn-sm" data-act="pr-adjust">' + (P.adjust ? 'Listo' : 'Ajustar') + '</button></div>' + (P.adjust ? '<p class="muted" style="font-size:13px">Arrastra el óvalo sobre la cara, de la frente al mentón. Luego alinea los puntos con los ojos y la línea de abajo con la boca.</p>' + sl('ry', 'Tamaño', 10, 45) + sl('ar', 'Ancho', 60, 95) + sl('eyeV', 'Altura de los ojos', -35, 15) + sl('mouthV', 'Altura de la boca', 30, 75) : '') + '</div>' : '';
+  const izq = ilus ? '<h3>1. La piel</h3>' + sw('pr-skin', P.skin)
+    : P.mode === 'modelo' ? '<h3>1. La modelo</h3>' + (disp.length ? '<div class="models">' + disp.map(m => '<button type="button" class="mbtn" data-act="pr-model" data-v="' + m.id + '" aria-pressed="' + (m.id === P.model) + '">' + foto(m.f, 'mthumb', 'Modelo ' + m.n) + '<span>' + m.n + ' · ' + m.c + '</span></button>').join('') + '</div>' : '<p class="muted">Aún no hay retratos. Mientras tanto, usa la ilustración o tu foto.</p>') + ajuste
+    : P.mode === 'cam' ? '<h3>1. Tu cámara</h3><p class="muted" style="font-size:13px">Ponte de frente, con luz de día y el pelo detrás de las orejas. Desliza «Antes y después» para comparar. El video se procesa en tu navegador: no se graba ni se sube.</p>' + (CAM ? '<div><button type="button" class="btn btn-ghost btn-sm" data-act="pr-camoff">Apagar cámara</button></div>' : '')
+    : '<h3>1. Tu foto</h3><div class="row"><label class="btn btn-ghost btn-sm" for="foto">' + (FOTO ? 'Cambiar foto' : 'Elegir foto') + '</label>' + (FOTO ? '<button class="btn btn-ghost btn-sm" data-act="pr-clearphoto">Borrar foto</button>' : '') + '</div><p class="muted" style="font-size:13px">La foto se procesa en tu navegador: no se sube a ningún servidor y se borra al cerrar la página.</p>' + ajuste;
+  return '<div class="view-head"><span class="eyebrow">Probador virtual</span><h2>Mira cómo se ve tu código.</h2><p class="lead">Elige una modelo, sube tu foto o usa tu cámara: el maquillaje se coloca solo sobre la cara. Si el código es el correcto, la base desaparece; si no, se nota el borde en la mandíbula. Después arma tu rutina: agrega, quita o cambia cada producto.</p></div>' +
+    '<div class="probador"><div class="card stage">' + tabs + stage + '<p class="muted" id="mpst" aria-live="polite" style="font-size:12.5px;margin:0;font-weight:600"></p><div class="verdict ' + vd[0] + '" id="verdict">' + vd[1] + '</div><div class="range"><label for="split">Antes y después (desliza)</label><input type="range" id="split" min="0" max="100" value="' + P.split + '" data-act="pr-split"></div><p class="muted" style="font-size:12.5px">' + nota + '</p></div>' +
+    '<div class="stack">' + izq + '<h3>2. La base que pruebas</h3>' + sw('pr-base', P.base) + (P.mode === 'modelo' || ilus ? '<div><button class="btn btn-ghost btn-sm" data-act="pr-match">Usar el código de esta piel</button></div>' : '') +
+    '<h3>3. Tu rutina: agrega o quita</h3><div class="toggles">' + CATS.map(c => '<button type="button" class="tog" data-act="pr-tog" data-v="' + c[0] + '" aria-pressed="' + P.on[c[0]] + '"><i style="background:' + dot[c[0]] + '"></i>' + c[1] + '</button>').join('') + '</div><div class="row"><button class="btn btn-ghost btn-sm" data-act="pr-all">Look completo</button><button class="btn btn-ghost btn-sm" data-act="pr-solo">Solo base</button><button class="btn btn-ghost btn-sm" data-act="pr-none">Quitar todo</button></div>' +
+    '<div class="range"><label for="int">Intensidad de contorno, rubor e iluminador</label><input type="range" id="int" min="20" max="100" value="' + Math.round(P.int * 100) + '" data-act="pr-int"></div>' +
+    opts('rubor', 'Rubor') + opts('ilum', 'Iluminador') + opts('sombra', 'Sombras') + opts('labial', 'Labial nude') +
+    '<div class="card" style="padding:18px;display:grid;gap:12px"><h3>Tu rutina ' + P.base + '</h3>' + foto('18_rutinas_3_subtonos', 'rutimg') +
+    '<div class="rut"><i style="background:' + L.base + '"></i><span><b>Base ' + P.base + '</b> · ' + T(P.base).n + '</span></div>' +
+    '<div class="rut"><i style="background:' + L.corr + '"></i><span><b>Corrector ' + P.base + '</b> + corrector de ojeras ' + L.ojr[0].toLowerCase() + '</span></div>' +
+    '<div class="rut"><i style="background:' + L.con[1] + '"></i><span><b>Contorno</b> ' + L.con[0].toLowerCase() + ': 2 niveles más oscuro, neutro</span></div>' +
+    '<div class="rut"><i style="background:' + L.rub[1] + '"></i><span><b>Rubor</b> ' + L.rub[0].toLowerCase() + '</span></div>' +
+    '<div class="rut"><i style="background:' + L.ilu[1] + '"></i><span><b>Iluminador</b> ' + L.ilu[0].toLowerCase() + '</span></div>' +
+    '<div class="rut"><i style="background:' + L.som[1] + '"></i><span><b>Sombras</b> paleta ' + SUBN[L.sub] + ': ' + pal + '</span></div>' +
+    '<div class="rut"><i style="background:' + L.lab[1] + '"></i><span><b>Labial nude</b> ' + L.lab[0].toLowerCase() + '</span></div>' +
+    '<p class="muted" style="font-size:13px">Reglas de colorimetría: la profundidad (1, 2 o 3) define qué tan intenso va cada color, y el subtono (C, N o F), la familia. Hoy Mi Tono planea base y corrector; el resto del pack es una idea que el MVP debe validar.</p>' +
+    '<div class="row"><button class="btn btn-primary" data-act="pr-add">Comprar base ' + P.base + '</button><button class="btn btn-ghost" data-act="pack-int"' + (S.packDone ? ' disabled' : '') + '>' + (S.packDone ? '¡Anotado! Te avisaremos' : 'Me interesa el pack completo') + '</button></div></div></div></div>';
+};
+function mensajes() {
+  return [
+    ['Al confirmar la compra', 'Bienvenida', '¡Hola, {nombre}! 💛 Gracias por tu pedido {pedido} de Mi Tono.\nTu código es {código}. Lo despachamos en las próximas 24 horas y te avisamos cuando salga.\n¿Dudas? Escríbenos por aquí.'],
+    ['Al despachar el kit', 'Kit en camino', 'Tu kit de 9 muestras va en camino 📦\nCuando llegue, aplica un poco de cada muestra en franjas sobre la mandíbula, con luz de día. Tu código es el que desaparece en tu piel.\nLuego compra tu base con el cupón MIKIT y se descuenta lo que pagaste por el kit.'],
+    ['3 días después de recibir', 'Seguimiento', 'Hola, {nombre}. ¿Qué tal te queda tu base {código}?\nSi sientes que no es tu tono, te la cambiamos gratis en esta primera compra. Mándanos una foto con luz de día y te ayudamos.'],
+    ['Si pide cambio', 'Cambio de tono', 'Gracias por avisarnos, {nombre}. Te enviamos el código {nuevo código} sin costo y, al recibirlo, nos devuelves el frasco anterior.\nEl cambio gratis aplica a tu primera compra.'],
+    ['75 días después de la compra', 'Recompra', '¡Hola, {nombre}! Tu base {código} ya debe estar por terminarse.\n¿Te la enviamos otra vez? Recompra en un toque: {enlace}\nMismo código, mismo tono.'],
+    ['Después de la segunda compra', 'Referidos', '¿Tienes una amiga que nunca encuentra su tono? 👯\nCompártele tu enlace: ella recibe 10 % en su primera base y tú 10 % en tu próxima recompra.'],
+    ['Respuesta rápida en Instagram', 'Precio y ayuda', 'La base Mi Tono de 30 ml cuesta S/ 59,90 y el kit de 9 muestras, ' + solc(kitPrice()) + ' (se descuenta de tu base).\n¿Te ayudo a encontrar tu código? Responde «SÍ» y te hago 3 preguntas.']
+  ];
+}
+V.atencion = () => {
+  const est = [['Respuesta por WhatsApp', 'Menos de 2 horas, de lunes a sábado de 9 a 20 h'], ['Despacho', 'En 24 horas hábiles'], ['Entrega', 'Arequipa: 24 a 48 h · provincias: 2 a 4 días hábiles · activaciones: gratis'], ['Cambio de tono', 'Gratis en la primera compra; el nuevo código sale en 48 h'], ['Recordatorio de recompra', 'Día 75 después de la compra'], ['Datos personales', 'Solo con permiso y solo para el pedido (Ley 29733)']];
+  const pasos = ['Saluda y explica en 20 segundos: «Mi Tono te dice tu código de base en un minuto».', 'Pide permiso para probar en la mandíbula, con un aplicador nuevo para cada persona.', 'Prueba los 3 subtonos de su profundidad con luz de día (probadores con NSO mientras Mi Tono no tenga la suya).', 'Muéstrale el resultado en el espejo y dile su código.', 'Regístralo en «Activación»: código, cómo le quedó y si compraría.', 'Pregúntale cuánto pagaría por el kit y si deja su WhatsApp, siempre con permiso.', 'Entrégale la tarjeta «Tu código es…» con el QR a la tienda.'];
+  return '<div class="view-head"><span class="eyebrow">Atención</span><h2>Cómo atendemos a cada clienta.</h2><p class="lead">Estándares de servicio, mensajes listos para WhatsApp y el guion de las activaciones. Es la guía del equipo durante el MVP.</p></div>' +
+    '<div class="card" style="padding:20px;display:grid;gap:12px"><h3>Estándares de servicio</h3><div class="tbl"><table><tbody>' + est.map(e => '<tr><td><b>' + e[0] + '</b></td><td style="white-space:normal">' + e[1] + '</td></tr>').join('') + '</tbody></table></div></div>' +
+    '<div class="sec"><span class="eyebrow">Mensajes de WhatsApp</span><p class="muted">Cambia lo que está entre llaves antes de enviar.</p><div class="msgs">' + mensajes().map((m, i) => '<div class="card tpl"><span class="when">' + m[0] + '</span><h3>' + m[1] + '</h3><p class="txt">' + esc(m[2]).replace(/\{([^}]+)\}/g, '<mark>{$1}</mark>') + '</p><div><button class="btn btn-ghost btn-sm" data-act="copy" data-v="' + i + '">Copiar mensaje</button></div></div>').join('') + '</div></div>' +
+    '<div class="sec"><span class="eyebrow">Guion de activación</span><div class="card" style="padding:20px"><ol class="olist">' + pasos.map(p => '<li>' + p + '</li>').join('') + '</ol></div></div>';
+};
+/* ---------- simulador de pedidos: Instagram, WhatsApp y activación ---------- */
+S.sim = { canal: 'wa', ig: 'perfil', dia: 0, min: 600, chat: { wa: [], ig: [], act: [] }, node: { wa: 'start', ig: 'start', act: 'stand' }, ctx: { wa: {}, ig: {}, act: {} } };
+const CANAL = { wa: 'whatsapp', ig: 'instagram', act: 'activacion' };
+function hora() { S.sim.min += 2; const m = S.sim.min % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function sp(c, w, h) { S.sim.chat[c].push({ w: w, h: h, t: hora() }); }
+function simInit(c) {
+  const s = S.sim; s.chat[c] = []; s.ctx[c] = {};
+  if (c === 'act') { s.node.act = 'stand'; return; }
+  s.node[c] = 'start';
+  sp(c, 'bot', c === 'wa' ? '¡Hola! 👋 Bienvenida a <b>Mi Tono by Alexia</b>. Soy el asistente de pedidos (simulación). ¿Qué quieres hacer?' : '¡Hola! 👋 Gracias por escribirnos (simulación). ¿Te ayudo a encontrar tu tono?');
+}
+function simTot(ctx) {
+  const it = ctx.items || [], sub = it.reduce((a, i) => a + price(i) * i.qty, 0), base = it.some(i => i.id === 'base');
+  const desc = base && ctx.cupon === 'MIKIT' ? (ctx.kitPagado || kitPrice()) : base && ctx.cupon === 'ACTIVA5' ? 5 : 0;
+  const env = ENVIO[ctx.ship || 'arequipa'].p;
+  return { sub, desc, env, tot: Math.max(0, sub - desc + env) };
+}
+function itemsTxt(items) { return items.map(i => i.qty + ' × ' + itemName(i) + ' · ' + sol(price(i) * i.qty)).join('<br>'); }
+function resumen(ctx) {
+  const x = simTot(ctx);
+  return '🧾 <b>Resumen</b><br>' + itemsTxt(ctx.items) + (x.desc ? '<br>Cupón ' + ctx.cupon + ': −' + sol(x.desc) : '') + '<br>' + ENVIO[ctx.ship].n + ': ' + (x.env ? sol(x.env) : 'gratis') + '<br><b>Total: ' + sol(x.tot) + '</b><br><br>Paga con Yape o Plin al <b>900 000 000</b> (número simulado) y envía tu constancia por aquí.<div class="qrmini"><div></div></div>';
+}
+function catalogoWA() {
+  const th = (n, bg) => AV[n] ? '<img class="th" src="' + F(n) + '" alt="">' : '<span class="th" style="background:' + bg + '"></span>';
+  return '<div class="catx"><b>🛍️ Catálogo Mi Tono</b><div class="r">' + th('04_kit_9_muestras', 'conic-gradient(' + TONOS.map(t => t.hex).join(',') + ')') + '<span><b>Kit de 9 muestras</b><br>' + solc(kitPrice()) + ' · una muestra de cada código</span></div><div class="r">' + th('01_frasco_M2-N', '#A9785C') + '<span><b>Base Mi Tono 30 ml</b><br>S/ 59,90 · 9 códigos</span></div></div>';
+}
+function carritoWA(ctx) { return '🛒 <b>Tu carrito</b><br>' + itemsTxt(ctx.items) + '<br>Subtotal: <b>' + sol(simTot(ctx).sub) + '</b>'; }
+function nuevoN() { return 'MT-' + String(1001 + S.orders.filter(o => !o.ejemplo).length); }
+function simPedido(c, pagoN) {
+  const ctx = S.sim.ctx[c], x = simTot(ctx), n = nuevoN();
+  S.orders.push({ n, fecha: 'Día ' + S.sim.dia, items: ctx.items.map(i => Object.assign({}, i)), tot: x.tot, canal: CANAL[c], pagoN, estado: 0, sim: true });
+  const k = ctx.items.find(i => i.id === 'kit'), b = ctx.items.find(i => i.id === 'base');
+  if (k) { ctx.kitPagado = price(k); ctx.kitOrder = n; }
+  if (b) { ctx.code = b.code; ctx.baseOrder = n; S.myCode = b.code; }
+  persist(); return n;
+}
+function entregar(n) { const o = S.orders.find(x => x.n === n); if (o) o.estado = 3; persist(); }
+function alternativas(code) { const p = +code.charAt(1), s = code.slice(-1), l = ['C', 'N', 'F'].filter(x => x !== s).map(x => 'M' + p + '-' + x); [p - 1, p + 1].filter(x => x >= 1 && x <= 3).forEach(x => l.push('M' + x + '-' + s)); return l; }
+function simOpts(c) {
+  const s = S.sim, ctx = s.ctx[c], kp = kitPrice(), codes = (pre) => TONOS.map(t => [pre + t.c, t.c]);
+  switch (s.node[c]) {
+    case 'start': return [['cat', c === 'ig' ? '🛍️ Comprar mi base' : '🛍️ Ver catálogo'], ['kit', '🎨 Pedir kit de 9 muestras'], ['cod', '🔎 Encontrar mi código'], ['ase', '💬 Hablar con una asesora']];
+    case 'catpick': return [['p:kit', 'Kit de 9 muestras · ' + solc(kp)], ['p:base', 'Base Mi Tono 30 ml · S/ 59,90']];
+    case 'code': return codes('c:').concat([['cod', 'No sé mi código']]);
+    case 'cart': return [['send', '📤 Enviar pedido']].concat(ctx.items.some(i => i.id === 'kit') ? [] : [['addkit', '➕ Agregar kit de muestras']]);
+    case 'kitq': return [['kityes', 'Sí, quiero el kit']].concat(ctx.sug ? [['c:' + ctx.sug, 'Comprar base ' + ctx.sug]] : [['cod', 'Primero mi código']]);
+    case 'entrega': return Object.keys(ENVIO).map(k => ['e:' + k, ENVIO[k].n + ' · ' + (ENVIO[k].p ? 'S/ ' + ENVIO[k].p : 'gratis')]);
+    case 'pago': return [['yape', '📷 Enviar constancia de Yape'], ['tarjeta', '💳 Pagar con tarjeta']].concat(c === 'ig' ? [['web', '🌐 Terminar en la web']] : []);
+    case 'traskit': return [['d3', '⏩ 3 días después: llegó el kit']];
+    case 'trasbase': return [['d6', '⏩ 3 días después de recibir la base']];
+    case 'kitres': return codes('k:').concat([['ninguno', 'Ninguno me quedó']]);
+    case 'basesi': return [['comprar', 'Sí, quiero mi base ' + ctx.code], ['luego', 'Más adelante']];
+    case 'seg': return [['ok', '😍 ¡Me queda perfecta!'], ['cambio', '😕 No es mi tono']];
+    case 'cambio': return alternativas(ctx.code).map(x => ['x:' + x, x + ' · ' + T(x).n]);
+    case 'rec0': return [['d75', '⏩ 75 días después']];
+    case 'recompra': return [['re', '🔁 Sí, recomprar ' + ctx.code], ['no', 'Ahora no']];
+    case 'q1': return [['q1:1', 'Media (trigueña clara)'], ['q1:2', 'Morena (canela)'], ['q1:3', 'Profunda (morena oscura)']];
+    case 'q2': return [['q2:C', 'Verdosas'], ['q2:N', 'No sé decir'], ['q2:F', 'Azuladas']];
+    case 'q3': return [['q3:C', 'Dorado'], ['q3:N', 'Ambos'], ['q3:F', 'Plateado']];
+    case 'ase1': return [['h1', '⏩ 1 hora después']];
+    case 'actoffer': return [['comprar', 'Sí, quiero mi base ' + ctx.code], ['kityes', 'Prefiero el kit para confirmar'], ['luego', 'Más adelante']];
+    default: return [['reset', '🔄 Empezar de nuevo']];
+  }
+}
+function simStep(c, id) {
+  const s = S.sim, ctx = s.ctx[c], kp = kitPrice(), bot = (h) => sp(c, 'bot', h), go = (n) => { s.node[c] = n; };
+  if (id === 'reset') { simInit(c); return; }
+  const lbl = (simOpts(c).find(o => o[0] === id) || [id, id])[1];
+  if (!/^(d3|d6|d75|h1|yape)$/.test(id)) sp(c, 'me', esc(lbl));
+  if (id === 'cat') { bot(catalogoWA()); go('catpick'); }
+  else if (id === 'kit' || id === 'p:kit') { bot((AV['04_kit_9_muestras'] ? '<img class="ph" style="border-radius:6px;height:120px;margin-bottom:6px" src="' + F('04_kit_9_muestras') + '" alt="">' : '') + '🎨 El kit trae <b>9 muestras de 0,5 ml</b>, una por código, por <b>' + solc(kp) + '</b>. Lo que pagas se descuenta de tu base con el cupón MIKIT. (Preventa: se entrega cuando Mi Tono tenga su Notificación Sanitaria.)'); go('kitq'); }
+  else if (id === 'kityes') { ctx.items = [{ id: 'kit', qty: 1, price: kp }]; bot('¡Listo! Kit de 9 muestras · ' + solc(kp) + '. ¿Cómo quieres recibirlo?'); go('entrega'); }
+  else if (id === 'p:base') { bot('Elige tu código 👇 Si no lo sabes, te ayudo.'); go('code'); }
+  else if (id.startsWith('c:')) { ctx.code = id.slice(2); ctx.items = [{ id: 'base', code: ctx.code, qty: 1 }]; bot(carritoWA(ctx)); go('cart'); }
+  else if (id === 'addkit') { ctx.items.push({ id: 'kit', qty: 1, price: kp }); bot(carritoWA(ctx)); go('cart'); }
+  else if (id === 'send') { bot('Recibimos tu pedido 🙌 ¿Cómo quieres recibirlo?'); go('entrega'); }
+  else if (id.startsWith('e:')) {
+    ctx.ship = id.slice(2);
+    if (ctx.items.some(i => i.id === 'base') && !ctx.recompra) ctx.cupon = ctx.kitPagado ? 'MIKIT' : c === 'act' ? 'ACTIVA5' : null;
+    bot(resumen(ctx)); go('pago');
+  }
+  else if (id === 'yape' || id === 'tarjeta') {
+    const x = simTot(ctx);
+    if (id === 'yape') sp(c, 'img', '<div class="yp"><b>¡Yapeaste!</b><span>' + sol(x.tot) + '</span><small>a Mi Tono · constancia simulada</small></div>');
+    else bot('Te envío el enlace de pago seguro con Izipay (simulado) 🔒');
+    const n = simPedido(c, id === 'yape' ? 'Yape o Plin' : 'Tarjeta');
+    bot('✅ ¡Pago recibido! Tu pedido <b>' + n + '</b> está confirmado. ' + (ctx.ship === 'activacion' ? 'Lo recoges en la próxima activación.' : 'Lo despachamos en las próximas 24 horas.'));
+    if (ctx.recompra) { bot('¡Gracias por volver! 💛 ¿Tienes una amiga que nunca encuentra su tono? Compártele tu enlace: ella recibe 10 % en su primera base y tú 10 % en tu próxima recompra.'); go('fin'); }
+    else go(ctx.items.some(i => i.id === 'base') ? 'trasbase' : 'traskit');
+  }
+  else if (id === 'web') { S.canal = 'instagram'; ctx.items.forEach(i => S.cart.push(Object.assign({}, i))); persist(); location.hash = 'carrito'; return; }
+  else if (id === 'd3') { s.dia += 3; sp(c, 'sys', 'Día ' + s.dia); entregar(ctx.kitOrder); bot('¡Hola! 📦 Tu kit ya llegó. Aplica cada muestra en franjas sobre la mandíbula, con luz de día. ¿Cuál desapareció en tu piel?'); go('kitres'); }
+  else if (id.startsWith('k:')) { ctx.code = id.slice(2); bot('¡Tu código es <b>' + ctx.code + '</b>! 🎉 Con el cupón MIKIT tu base sale ' + sol(BASE - (ctx.kitPagado || kp)) + ' más envío. ¿Te la envío?'); go('basesi'); }
+  else if (id === 'ninguno') { bot('Gracias por contarnos 💛 Una asesora te escribe hoy para revisar tu tono. Si ninguno de los 9 te queda, te devolvemos los ' + solc(ctx.kitPagado || kp) + '.'); go('fin'); }
+  else if (id === 'comprar') { ctx.items = [{ id: 'base', code: ctx.code, qty: 1 }]; bot('¡Perfecto! Base ' + ctx.code + '. ¿Cómo quieres recibirla?'); go('entrega'); }
+  else if (id === 'luego') { bot('Te guardamos tu código' + (ctx.code ? ' <b>' + ctx.code + '</b>' : '') + ' 💛 Cuando quieras, escríbenos «MI BASE» y te la enviamos.'); go('fin'); }
+  else if (id === 'd6') { s.dia += 3; sp(c, 'sys', 'Día ' + s.dia); entregar(ctx.baseOrder); bot('Hola 💛 ¿Qué tal te queda tu base <b>' + ctx.code + '</b>? ¿Se ve natural con luz de día?'); go('seg'); }
+  else if (id === 'ok') { bot('¡Nos alegra mucho! 😍 Tu código queda guardado. Te escribiremos cuando se esté por acabar.'); go('rec0'); }
+  else if (id === 'cambio') { bot('Lo sentimos 🙏 Te la cambiamos gratis porque es tu primera compra. ¿Cuál probamos?'); go('cambio'); }
+  else if (id.startsWith('x:')) {
+    const cd = id.slice(2), n = nuevoN();
+    S.orders.push({ n, fecha: 'Día ' + s.dia, items: [{ id: 'base', code: cd, qty: 1 }], tot: 0, canal: CANAL[c], pagoN: 'Cambio gratis', estado: 0, sim: true });
+    ctx.code = cd; S.myCode = cd; persist();
+    bot('Listo ✅ Pedido <b>' + n + '</b>: te enviamos ' + cd + ' en 48 horas. Al recibirlo, nos devuelves el frasco anterior.'); go('rec0');
+  }
+  else if (id === 'd75') { s.dia += 69; sp(c, 'sys', 'Día ' + s.dia); bot('¡Hola! 🔔 Tu base <b>' + ctx.code + '</b> ya debe estar por terminarse. ¿Te la enviamos otra vez? Mismo código, mismo tono.'); go('recompra'); }
+  else if (id === 're') { ctx.items = [{ id: 'base', code: ctx.code, qty: 1 }]; ctx.cupon = null; ctx.recompra = true; ctx.ship = ctx.ship || 'arequipa'; bot('Usamos tus datos de la vez pasada 📍<br>' + resumen(ctx)); go('pago'); }
+  else if (id === 'no') { bot('¡Entendido! Aquí estaremos 💛'); go('fin'); }
+  else if (id === 'cod') { ctx.sug = null; bot('Te hago 3 preguntas rápidas. ¿Cómo es tu piel sin maquillaje?'); go('q1'); }
+  else if (id.startsWith('q1:')) { ctx.qp = id.slice(3); bot('¿De qué color se ven las venas de tu muñeca?'); go('q2'); }
+  else if (id.startsWith('q2:')) { ctx.qv = id.slice(3); bot('¿Qué joyas te quedan mejor?'); go('q3'); }
+  else if (id.startsWith('q3:')) { const qj = id.slice(3); ctx.sug = 'M' + ctx.qp + '-' + (ctx.qv === qj ? qj : 'N'); bot('Tu código probable es <b>' + ctx.sug + '</b> (' + T(ctx.sug).n + '). Te recomiendo confirmarlo con el kit de 9 muestras (' + solc(kp) + ').'); go('kitq'); }
+  else if (id === 'ase') { bot('Te paso con una asesora. Responde en menos de 2 horas, de lunes a sábado de 9 a 20 h.'); go('ase1'); }
+  else if (id === 'h1') { sp(c, 'sys', '1 hora después'); sp(c, 'ase', 'Hola 💛 Te escribe una asesora de Mi Tono. ¿En qué te ayudo?'); go('start'); }
+}
+function actStep(v) {
+  const s = S.sim, ctx = s.ctx.act;
+  if (v.startsWith('p:')) { ctx.p = +v.slice(2); ctx.code = null; }
+  else if (v.startsWith('r:')) ctx.code = v.slice(2);
+  else if (v === 'qr') {
+    s.node.act = 'actoffer'; s.chat.act = [];
+    sp('act', 'me', 'Hola 👋 Me probé en la activación de la UNSA y mi código es <b>' + ctx.code + '</b>');
+    sp('act', 'bot', '¡Hola! 💛 Gracias por venir a la activación. Tu código <b>' + ctx.code + '</b> queda guardado. Por probarte con nosotros tienes <b>S/ 5 de descuento</b> en tu base (cupón ACTIVA5). ¿Te la enviamos?');
+  }
+}
+function standHTML() {
+  const ctx = S.sim.ctx.act;
+  let h = '<div class="stand">' + (foto('11_activacion_universidad') || '<div style="height:150px;border-radius:10px;background:linear-gradient(135deg,#0B6663,#5CC7BE);display:grid;place-items:center;color:#fff;font:800 20px/1.2 Archivo,Arial,sans-serif;text-align:center">Activación Mi Tono<br>UNSA</div>') + '<b>Activación en la UNSA · 10 a 4 pm</b><span style="font-size:13.5px;color:#566664">El maquillador aliado prueba los subtonos en la mandíbula, con luz de día y un aplicador nuevo para cada persona.</span>';
+  h += '<b style="font-size:14px">1. ¿Cuál es tu profundidad?</b><div class="seg">' + [1, 2, 3].map(p => '<button type="button" data-act="sim-act" data-v="p:' + p + '" aria-pressed="' + (ctx.p === p) + '"><b>' + PROF[p] + '</b></button>').join('') + '</div>';
+  if (ctx.p) h += '<b style="font-size:14px">2. ¿Cuál desaparece en tu piel?</b><div class="sws">' + TONOS.filter(t => t.p === ctx.p).map(t => '<button type="button" data-act="sim-act" data-v="r:' + t.c + '" style="background:' + t.hex + ';outline:' + (ctx.code === t.c ? '3px solid #0B6663' : 'none') + ';outline-offset:2px">' + t.c + '</button>').join('') + '</div>';
+  if (ctx.code) h += '<div class="card" style="padding:12px;display:grid;gap:8px;text-align:center"><span style="font-size:12px;color:#566664">Tu tarjeta «Tu código es…»</span><b style="font:600 26px/1 \'IBM Plex Mono\',monospace">' + ctx.code + '</b><span style="font-size:13px">' + T(ctx.code).n + '</span><button class="btn btn-primary btn-sm" data-act="sim-act" data-v="qr">📲 Escanear el QR y pedir por WhatsApp</button></div>';
+  return h + '</div>';
+}
+function phoneWA(c) {
+  const stand = c === 'act' && S.sim.node.act === 'stand';
+  const msgs = S.sim.chat[c].map(m => m.w === 'sys' ? '<div class="sysd">' + m.h + '</div>' : m.w === 'img' ? '<div class="m out" style="padding:4px 4px 17px">' + m.h + '<span class="t">' + m.t + '</span></div>' : '<div class="m ' + (m.w === 'me' ? 'out' : 'in') + '">' + (m.w === 'ase' ? '<span class="who">Asesora · Mi Tono</span>' : '') + m.h + '<span class="t">' + m.t + '</span></div>').join('');
+  const hd = stand ? '<div class="wahd" style="background:#142120"><span></span><span><b>Activación Mi Tono</b><small>Prueba de tono en persona</small></span><span></span></div>' : '<div class="wahd"><span class="waav"></span><span><b>Mi Tono by Alexia</b><small>Cuenta de empresa · simulación</small></span>' + (LOGOS.whatsapp ? '<img src="' + LOGOS.whatsapp + '" alt="" style="width:22px;height:22px">' : '') + '</div>';
+  const body = stand ? standHTML() : '<div class="wabody" id="chat">' + msgs + '<div class="waopts">' + simOpts(c).map(o => '<button type="button" data-act="sim-say" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>';
+  return '<div class="phone"><div class="screen wa">' + hd + body + (stand ? '<div></div>' : '<div class="wainput"><span>Mensaje</span><i>🎤</i></div>') + '</div></div>';
+}
+function phoneIG() {
+  const s = S.sim, kp = solc(kitPrice());
+  const posts = [['¿Cuál es tu código?', 4, '13_post_cual_es_tu_codigo'], ['M2-N con luz de día', 4, '01_frasco_M2-N'], ['Cálido, neutro o frío', 3, '14_portada_reel_subtono'], ['9 muestras, ' + kp, 1, '04_kit_9_muestras'], ['Tu tono nunca cambia', 7, '10_unboxing'], ['Prueba en la UNSA', 5, '11_activacion_universidad']];
+  const stories = [['28_historia_kit', 'Prueba los 9 tonos por ' + kp, 'Pídelo por DM', 'dmkit', 'Kit'], ['29_historia_activacion', 'Hoy en la UNSA · encuentra tu código gratis', 'Pedir por WhatsApp', 'towa', 'Activación']];
+  const bg = (p) => AV[p[2]] ? 'url(' + F(p[2]) + ') center / cover' : TONOS[p[1]].hex;
+  let scr, title = 'mitono.prototipo', back = s.ig !== 'perfil';
+  if (s.ig === 'perfil') {
+    scr = '<div class="igp"><div class="top2"><div class="av"><div></div></div><div class="stats"><span><b>6</b>posts</span><span><b>—</b>seguidores</span><span><b>—</b>seguidos</span></div></div><div class="bio"><b>Mi Tono · by Alexia</b>Tu tono, siempre el mismo. 9 tonos para piel media, morena y profunda.<br>👇 Prueba los 9 tonos y compra por código</div><div class="igbtns"><button class="pri" data-act="sim-ig" data-v="web">Ver tienda</button><button data-act="sim-ig" data-v="dm">Mensaje</button></div></div>' +
+      '<div class="hlx">' + stories.map((st, k) => '<button type="button" data-act="sim-ig" data-v="st:' + k + '"><i style="background:' + (AV[st[0]] ? 'url(' + F(st[0]) + ') center / cover' : (k ? '#0B6663' : 'conic-gradient(' + TONOS.map(t => t.hex).join(',') + ')')) + '"></i>' + st[4] + '</button>').join('') + '</div>' +
+      '<div class="iggrid">' + posts.map((p, k) => '<button class="tile" data-act="sim-ig" data-v="post:' + k + '" style="background:' + bg(p) + '">' + (AV[p[2]] ? '' : p[0]) + '</button>').join('') + '</div>';
+  } else if (s.ig.startsWith('st:')) {
+    const k = +s.ig.slice(3), st = stories[k]; title = 'Historia';
+    scr = '<div class="story">' + foto(st[0]) + '<div class="bars"><i class="on"></i><i class="' + (k ? 'on' : '') + '"></i></div>' + (AV[st[0]] ? '' : '<div class="txt">' + st[1] + '</div>') + '<button class="nx" data-act="sim-ig" data-v="' + (k ? 'perfil' : 'st:1') + '" aria-label="Siguiente historia"></button><button class="cta" data-act="sim-ig" data-v="' + st[3] + '">' + st[2] + '</button></div>';
+  } else if (s.ig.startsWith('post:')) {
+    const p = posts[+s.ig.slice(5)], t = TONOS[p[1]]; title = 'Publicación';
+    scr = '<div class="post"><div class="img" style="background:' + bg(p) + '">' + (AV[p[2]] ? '' : bottle(t)) + '<button class="ptag" data-act="ig-tag" data-v="' + t.c + '">Base Mi Tono ' + t.c + ' · S/ 59,90 ›</button></div><div class="cap"><span><b>mitono.prototipo</b> ' + p[0] + '. Prueba los 9 tonos con el kit o escríbenos por DM. #MiTono #TuTonoTieneCódigo</span><div class="igbtns"><button class="pri" data-act="ig-tag" data-v="' + t.c + '">Comprar en la web</button><button data-act="sim-ig" data-v="dm">Enviar mensaje</button></div></div></div>';
+  } else {
+    title = 'Mensajes';
+    scr = '<div class="chat" id="chat">' + s.chat.ig.map(m => m.w === 'sys' ? '<div class="sysd">' + m.h + '</div>' : '<div class="msg ' + (m.w === 'me' || m.w === 'img' ? 'me' : 'bot') + '">' + (m.w === 'ase' ? '<b style="font-size:11.5px">Asesora · Mi Tono</b><br>' : '') + m.h + '</div>').join('') + '<div class="quick">' + simOpts('ig').map(o => '<button data-act="sim-say" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>';
+  }
+  return '<div class="phone"><div class="screen"><div class="sbar">' + (back ? '<button data-act="sim-ig" data-v="perfil" aria-label="Volver">‹</button>' : '<span></span>') + '<span class="t">' + (LOGOS.instagram ? '<img src="' + LOGOS.instagram + '" alt="">' : '') + title + '</span><span></span></div><div class="sbody">' + scr + '</div></div></div>';
+}
+function bandeja() {
+  const o = S.orders.filter(x => !x.ejemplo), por = (k) => o.filter(x => (x.canal || 'web') === k).length;
+  const nom = { whatsapp: 'WhatsApp', instagram: 'Instagram', activacion: 'Activación', web: 'Web' };
+  const lista = o.slice().reverse().slice(0, 8).map(x => { const cn = x.canal || 'web', lg = LOGOS[cn] ? '<img src="' + LOGOS[cn] + '" alt="">' : ''; return '<div class="card inord"><div class="hd"><span class="canal">' + lg + nom[cn] + '</span><b class="mono">' + x.n + '</b><span class="est' + (x.estado === 3 ? ' e3' : '') + '">' + ESTADOS[x.estado] + '</span></div><span class="muted" style="font-size:13.5px">' + x.items.map(i => i.qty + ' × ' + itemName(i)).join(' · ') + '</span><div class="row" style="justify-content:space-between"><span style="font-size:13.5px">' + esc(x.pagoN) + ' · ' + x.fecha + '</span><b>' + sol(x.tot) + '</b></div>' + (x.estado < 3 ? '<div><button class="btn btn-ghost btn-sm" data-act="next" data-v="' + x.n + '">Marcar: ' + ESTADOS[x.estado + 1].toLowerCase() + '</button></div>' : '') + '</div>'; }).join('');
+  return '<div class="card" style="padding:18px;display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h3>Bandeja de la tienda</h3><span class="muted" style="font-size:13px">' + por('whatsapp') + ' WhatsApp · ' + por('instagram') + ' Instagram · ' + por('activacion') + ' activación · ' + por('web') + ' web</span></div>' + (lista || '<p class="muted">Aún no hay pedidos. Haz uno desde el celular.</p>') + '</div>';
+}
+V.simulador = () => {
+  const s = S.sim, c = s.canal;
+  if (c === 'wa' && !s.chat.wa.length) simInit('wa');
+  const guia = {
+    ig: ['Instagram', 'Toca una historia (Kit o Activación), un post o «Mensaje». Desde el DM se pide el kit o la base, se paga con Yape o se termina en la web. La etiqueta del post lleva directo a la ficha de la base.'],
+    wa: ['WhatsApp', 'La clienta llega desde el anuncio de clic a WhatsApp. Usa los botones: catálogo, kit de 9 muestras, encontrar su código o hablar con una asesora. Con «⏩» adelantas el tiempo: llega el kit, elige su código, compra con MIKIT, seguimiento y recompra a los 75 días.'],
+    act: ['Activación → WhatsApp', 'El maquillador encuentra su código en la universidad y ella escanea el QR. WhatsApp se abre con su código y un cupón de S/ 5 para su base.']
+  }[c];
+  return '<div class="view-head"><span class="eyebrow">Simulador de pedidos</span><h2>Así compra la clienta.</h2><p class="lead">Prueba los pedidos por Instagram, WhatsApp y activación. A la derecha está la bandeja de la tienda: cada pedido llega al instante.</p></div>' +
+    '<div class="simbar"><div class="tabs" style="flex:1;max-width:560px">' + [['ig', 'Instagram'], ['wa', 'WhatsApp'], ['act', 'Activación']].map(t => '<button type="button" data-act="sim-tab" data-v="' + t[0] + '" aria-pressed="' + (c === t[0]) + '">' + t[1] + '</button>').join('') + '</div><div class="row"><span class="tag">Día ' + s.dia + '</span><button class="btn btn-ghost btn-sm" data-act="sim-reset">Reiniciar</button></div></div>' +
+    '<div class="simul"><div>' + (c === 'ig' ? phoneIG() : phoneWA(c)) + '</div><div class="stack"><div class="card" style="padding:18px;display:grid;gap:8px"><h3>' + guia[0] + '</h3><p class="muted" style="font-size:14.5px">' + guia[1] + '</p></div>' + bandeja() + '</div></div>';
+};
+V.carrito = () => {
+  if (!S.cart.length) return '<div class="view-head"><span class="eyebrow">Carrito</span><h2>Tu carrito está vacío.</h2><p class="lead">Empieza con el kit de 9 muestras o elige tu base por código.</p></div><a class="btn btn-primary" href="#tienda">Ir a la tienda</a>';
+  const x = totals(), tieneBase = S.cart.some(i => i.id === 'base');
+  let h = '<div class="view-head"><span class="eyebrow">Carrito</span><h2>Revisa tu pedido.</h2>' + (S.canal === 'instagram' ? '<span class="tag" style="justify-self:start">Llegaste desde Instagram</span>' : '') + '</div><div class="checkout"><div class="stack"><div class="card" style="padding:0 20px">';
+  S.cart.forEach((i, k) => { h += '<div class="line"><span class="dot" style="background:' + itemHex(i) + '"></span><div><b>' + itemName(i) + '</b><div class="muted mono" style="font-size:13px">' + sol(price(i)) + ' c/u</div></div><div class="qty"><button type="button" data-act="cq" data-k="' + k + '" data-v="-1" aria-label="Quitar uno">−</button><span>' + i.qty + '</span><button type="button" data-act="cq" data-k="' + k + '" data-v="1" aria-label="Agregar uno">+</button></div></div>'; });
+  h += '</div><h3>Entrega</h3>' + Object.keys(ENVIO).map(k => '<label class="opt"><input type="radio" name="ship" data-act="ship" value="' + k + '"' + (S.ship === k ? ' checked' : '') + '><span>' + ENVIO[k].n + '<small>' + ENVIO[k].d + '</small></span><b class="mono">' + (ENVIO[k].p ? sol(ENVIO[k].p) : 'Gratis') + '</b></label>').join('') +
+    '<div class="field"><label for="cupon">Cupón (si ya compraste el kit: MIKIT)</label><div class="row"><input id="cupon" value="' + esc(S.coupon) + '" placeholder="MIKIT" style="flex:1;min-width:0"><button class="btn btn-ghost btn-sm" data-act="coupon">Aplicar</button></div>' + (S.coupon && !S.couponOk ? '<span class="err">Ese cupón no existe.</span>' : '') + (S.couponOk && !tieneBase ? '<span class="muted" style="font-size:13px">MIKIT se aplica cuando hay una base en el carrito.</span>' : '') + '</div></div>';
+  h += '<div class="card sum"><h3>Resumen</h3><div class="r"><span>Subtotal</span><span>' + sol(x.sub) + '</span></div>' + (x.desc ? '<div class="r"><span>Cupón MIKIT</span><span>−' + sol(x.desc) + '</span></div>' : '') + '<div class="r"><span>Entrega</span><span>' + (x.env ? sol(x.env) : 'Gratis') + '</span></div><div class="r tot"><span>Total</span><span>' + sol(x.tot) + '</span></div><p class="muted" style="font-size:12.5px">Precios con IGV. Envío referencial; lo paga la clienta.</p>' + payLogos() + '<a class="btn btn-primary" href="#pago">Continuar al pago</a></div></div>';
+  return h;
+};
+V.pago = () => {
+  if (!S.cart.length) return V.carrito();
+  const x = totals(), act = S.ship === 'activacion', nac = S.ship === 'nacional';
+  const pays = { yape: ['Yape o Plin', 'Escaneas el QR y confirmas', logo('yape') + logo('plin')], tarjeta: ['Tarjeta de crédito o débito', 'Pasarela segura (Izipay o Culqi)', logo('visa') + logo('mastercard')], transferencia: ['Transferencia bancaria', 'BCP o Interbank', ''] };
+  let box = '';
+  if (S.pay === 'yape') box = '<div class="paybox"><div class="row"><div class="qr" aria-hidden="true"><div></div></div><div class="stack" style="gap:6px"><span class="logos">' + logo('yape') + logo('plin') + '</span><span><b>QR de ejemplo</b><br>Número: 900 000 000 (simulado)<br>Monto: ' + sol(x.tot) + '</span></div></div><span>Al confirmar simulamos que el pago llegó. En la tienda real se valida la constancia.</span></div>';
+  if (S.pay === 'tarjeta') box = '<div class="paybox"><span class="logos">' + logo('visa') + logo('mastercard') + '</span><span>En la tienda real, este paso abre la pasarela de pago, que pide los datos de la tarjeta en su propia página. Aquí solo se simula el resultado: <b>no escribas datos de ninguna tarjeta.</b></span></div>';
+  if (S.pay === 'transferencia') box = '<div class="paybox"><span>Cuenta de ejemplo: BCP 000-0000000-0-00 (simulada). En la tienda real envías la constancia por WhatsApp.</span></div>';
+  const l1 = act ? 'Universidad' : nac ? 'Ciudad y agencia' : 'Distrito', p1 = act ? 'UNSA' : nac ? 'Cusco · agencia Shalom' : 'Cayma';
+  const l2 = act ? 'Carrera (opcional)' : nac ? 'DNI de quien recoge' : 'Dirección', p2 = act ? 'Administración' : nac ? '8 dígitos' : 'Calle y número';
+  return '<div class="view-head"><a href="#carrito" class="muted" style="font-size:14px">← Carrito</a><span class="eyebrow">Pago</span><h2>Datos de entrega y pago.</h2></div><form class="checkout" id="fpago" novalidate><div class="stack"><div class="g2"><div class="field"><label for="nom">Nombre y apellido</label><input id="nom" autocomplete="name" placeholder="Valeria Quispe"></div><div class="field"><label for="cel">Celular (WhatsApp)</label><input id="cel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX"></div></div><div class="g2"><div class="field"><label for="ciu">' + l1 + '</label><input id="ciu" placeholder="' + p1 + '"></div><div class="field"><label for="dir">' + l2 + '</label><input id="dir" placeholder="' + p2 + '"></div></div><h3>Método de pago</h3>' +
+    Object.keys(pays).map(k => '<label class="opt"><input type="radio" name="pay" data-act="pay" value="' + k + '"' + (S.pay === k ? ' checked' : '') + '><span>' + pays[k][0] + '<small>' + pays[k][1] + '</small></span><span class="logos">' + pays[k][2] + '</span></label>').join('') + box +
+    '<label class="check" for="acep"><input type="checkbox" id="acep"><span>Acepto que usen mis datos solo para este pedido (Ley 29733).</span></label><p class="err" id="perr" hidden></p></div><div class="card sum"><h3>Tu pedido</h3>' + S.cart.map(i => '<div class="r"><span>' + i.qty + ' × ' + itemName(i) + '</span><span>' + sol(price(i) * i.qty) + '</span></div>').join('') + (x.desc ? '<div class="r"><span>Cupón MIKIT</span><span>−' + sol(x.desc) + '</span></div>' : '') + '<div class="r"><span>' + ENVIO[S.ship].n + '</span><span>' + (x.env ? sol(x.env) : 'Gratis') + '</span></div><div class="r tot"><span>Total</span><span>' + sol(x.tot) + '</span></div><button class="btn btn-primary" type="submit">Confirmar pedido (simulado)</button></div></form>';
+};
+V.pedido = () => {
+  const mine = S.orders.filter(o => !o.ejemplo).slice().reverse();
+  if (!mine.length) return '<div class="view-head"><span class="eyebrow">Mis pedidos</span><h2>Aún no hay pedidos.</h2></div><a class="btn btn-primary" href="#tienda">Ir a la tienda</a>';
+  let h = '<div class="view-head"><span class="eyebrow">Mis pedidos</span><h2>' + (S.last ? '¡Gracias! Tu pedido ' + S.last + ' está registrado.' : 'Tus pedidos.') + '</h2>' + (S.myCode ? '<p class="lead">Guardamos tu código <b>' + S.myCode + '</b>: la próxima vez recompras desde el inicio con un toque.</p>' : '') + '</div><div class="orders">';
+  mine.forEach(o => {
+    h += '<div class="card ord"><div class="hd"><b class="mono">' + o.n + '</b><span class="muted" style="font-size:13px">' + o.fecha + ' · ' + ({ instagram: 'Instagram', whatsapp: 'WhatsApp', activacion: 'Activación' }[o.canal] || 'Web') + ' · ' + esc(o.pagoN) + '</span><b>' + sol(o.tot) + '</b></div><div class="muted" style="font-size:14px">' + o.items.map(i => i.qty + ' × ' + itemName(i)).join(' · ') + '</div><div class="timeline">' + ESTADOS.map((e, k) => '<div class="tl' + (k <= o.estado ? ' on' : '') + '"><i></i>' + e + '</div>').join('') + '</div>' + (o.estado < 3 ? '<div><button class="btn btn-ghost btn-sm" data-act="next" data-v="' + o.n + '">Simular: ' + ESTADOS[o.estado + 1].toLowerCase() + '</button></div>' : '') + '</div>';
+  });
+  return h + '</div>';
+};
+V.instagram = () => {
+  const ig = S.ig, posts = [['¿Cuál es tu código?', 4, '13_post_cual_es_tu_codigo'], ['M2-N con luz de día', 4, '01_frasco_M2-N'], ['Cálido, neutro o frío', 3, '14_portada_reel_subtono'], ['9 muestras, ' + solc(kitPrice()), 1, '04_kit_9_muestras'], ['Tu tono nunca cambia', 7, '10_unboxing'], ['Prueba en la UNSA', 5, '11_activacion_universidad']];
+  const bg = (p) => AV[p[2]] ? 'url(' + F(p[2]) + ') center / cover' : TONOS[p[1]].hex;
+  let scr = '', title = 'mitono.prototipo', back = false;
+  if (ig.screen === 'perfil') {
+    scr = '<div class="igp"><div class="top2"><div class="av"><div></div></div><div class="stats"><span><b>6</b>posts</span><span><b>—</b>seguidores</span><span><b>—</b>seguidos</span></div></div><div class="bio"><b>Mi Tono · Base con código</b>Tu tono, siempre el mismo. 9 tonos para piel media, morena y profunda.<br>👇 Prueba los 9 tonos y compra por código<br><span style="color:#00376b">mitono · tienda (simulada)</span></div><div class="igbtns"><button class="pri" data-act="ig-shop">Ver tienda</button><button data-act="ig-dm">Mensaje</button></div></div><div class="iggrid">' + posts.map((p, k) => '<button class="tile" data-act="ig-post" data-v="' + k + '" style="background:' + bg(p) + '">' + (AV[p[2]] ? '' : p[0]) + '</button>').join('') + '</div>';
+  } else if (ig.screen === 'post') {
+    const p = posts[ig.post], t = TONOS[p[1]]; back = true;
+    scr = '<div class="post"><div class="img" style="background:' + bg(p) + '">' + (AV[p[2]] ? '' : bottle(t)) + '<button class="ptag" data-act="ig-tag" data-v="' + t.c + '">Base Mi Tono ' + t.c + ' · S/ 59,90 ›</button></div><div class="cap"><span><b>mitono.prototipo</b> ' + p[0] + '. Prueba los 9 tonos con el kit o escríbenos por DM y te ayudamos. #MiTono #TuTonoTieneCódigo</span><div class="igbtns"><button class="pri" data-act="ig-tag" data-v="' + t.c + '">Comprar en la web</button><button data-act="ig-dm">Enviar mensaje</button></div></div></div>';
+  } else {
+    back = true; title = 'Mensajes';
+    scr = '<div class="chat" id="chat">' + ig.chat.map(m => '<div class="msg ' + m[0] + '">' + m[1] + '</div>').join('') + '<div class="quick">' + igQuick().map(o => '<button data-act="ig-say" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>';
+  }
+  return '<div class="view-head"><span class="eyebrow">Simulación de Instagram</span><h2>Así se compra desde Instagram.</h2><p class="lead">Instagram trae a la clienta; la venta se cierra en la web. Prueba el flujo en el celular de la derecha.</p></div><div class="ig"><div class="stack"><div class="card" style="padding:22px"><ol class="flow"><li><span><b>Ve un post o reel</b> sobre tonos y subtonos (contenido y pauta de S/ 1 500 al mes).</span></li><li><span><b>Toca la etiqueta del producto</b> y entra directo a la base de ese código en la web.</span></li><li><span><b>O escribe por DM.</b> Un mensaje automático le pregunta su código o le hace 3 preguntas, le recomienda el kit de 9 muestras y le manda su enlace de pago.</span></li><li><span><b>Paga en la web</b> con Yape, Plin o tarjeta. El pedido queda marcado como venta de Instagram en el panel.</span></li></ol></div><div class="row"><span class="muted mono" style="font-size:13px">Canales</span><span class="logos">' + logo('instagram') + logo('tiktok') + logo('whatsapp') + '</span></div><p class="muted" style="font-size:13px">En la tienda real esto se arma con la tienda de Instagram (etiquetas de producto) y respuestas automáticas por mensaje directo.</p><button class="btn btn-ghost" data-act="ig-reset" style="justify-self:start">Reiniciar simulación</button></div><div class="phone"><div class="screen"><div class="sbar">' + (back ? '<button data-act="ig-back" aria-label="Volver">‹</button>' : '<span></span>') + '<span class="t">' + (LOGOS.instagram ? '<img src="' + LOGOS.instagram + '" alt="">' : '') + title + '</span><span></span></div><div class="sbody">' + scr + '</div></div></div></div>';
+};
+function igQuick() {
+  const st = S.ig.step;
+  if (st === 'inicio') return [['si', 'Sí, ya sé mi código'], ['no', 'No, ayúdame']];
+  if (st === 'cual') return TONOS.map(t => ['code:' + t.c, t.c]);
+  if (st === 'p') return [['p:1', 'Media'], ['p:2', 'Morena'], ['p:3', 'Profunda']];
+  if (st === 'v') return [['v:C', 'Verdosas'], ['v:N', 'No sé'], ['v:F', 'Azuladas']];
+  if (st === 'j') return [['j:C', 'Dorado'], ['j:N', 'Ambos'], ['j:F', 'Plateado']];
+  if (st === 'prod') return [['buy:kit', 'Kit de 9 muestras · ' + solc(kitPrice())], ['buy:base', 'Base 30 ml · S/ 59,90']];
+  if (st === 'link') return [['open', 'Abrir enlace de pago']];
+  return [];
+}
+function igSay(v) {
+  const ig = S.ig, say = (w, m) => ig.chat.push([w, m]);
+  const lbl = (igQuick().find(o => o[0] === v) || [v, v])[1];
+  say('me', esc(lbl));
+  if (v === 'si') { ig.step = 'cual'; say('bot', '¡Genial! ¿Cuál es tu código?'); }
+  else if (v === 'no') { ig.step = 'p'; say('bot', 'Te hago 3 preguntas rápidas. ¿Cómo es tu piel sin maquillaje?'); }
+  else if (v.startsWith('code:')) { ig.ans.code = v.slice(5); ig.step = 'prod'; say('bot', 'Perfecto, ' + ig.ans.code + '. ¿Quieres la base de 30 ml o primero el kit con los 9 tonos?'); }
+  else if (v.startsWith('p:')) { ig.ans.p = v.slice(2); ig.step = 'v'; say('bot', '¿De qué color se ven las venas de tu muñeca?'); }
+  else if (v.startsWith('v:')) { ig.ans.v = v.slice(2); ig.step = 'j'; say('bot', '¿Qué joyas te quedan mejor?'); }
+  else if (v.startsWith('j:')) {
+    ig.ans.j = v.slice(2); const sub = ig.ans.v === ig.ans.j ? ig.ans.v : 'N';
+    ig.ans.code = 'M' + ig.ans.p + '-' + sub; ig.step = 'prod';
+    say('bot', 'Tu código probable es <b>' + ig.ans.code + '</b> (' + T(ig.ans.code).n + '). Te recomiendo el kit de 9 muestras (' + solc(kitPrice()) + ') para confirmarlo. ¿Qué prefieres?');
+  }
+  else if (v.startsWith('buy:')) { ig.ans.prod = v.slice(4); ig.step = 'link'; say('bot', 'Listo 🙌 Aquí tienes tu enlace de pago. Puedes pagar con Yape, Plin o tarjeta.'); }
+  else if (v === 'open') { S.canal = 'instagram'; if (ig.ans.prod === 'kit') addItem(kitItem()); else addItem({ id: 'base', code: ig.ans.code, qty: 1 }); return; }
+  render();
+  const ch = document.getElementById('chat'); if (ch) ch.parentElement.scrollTop = ch.scrollHeight;
+}
+V.activacion = () => {
+  const a = S.act, tests = S.tests;
+  const seg = (k, opts, cls) => '<div class="seg ' + (cls || '') + '">' + opts.map(o => '<button type="button" data-act="act" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (String(a[k]) === String(o[0])) + '"><b>' + o[1] + '</b>' + (o[2] || '') + '</button>').join('') + '</div>';
+  return '<div class="view-head"><span class="eyebrow">Modo activación</span><h2>Registro de pruebas de tono.</h2><p class="lead">Para el equipo durante las activaciones: después de probar los tonos en la mandíbula, registra a cada persona. Todo suma al panel.</p></div><div class="act"><div class="stack"><h3>1. Código que le quedó mejor</h3>' + grid9('act-code', a.code) +
+    '<h3>2. ¿Cómo le quedó?</h3>' + seg('fit', [['perfecto', 'Perfecto', 'No se nota el borde'], ['casi', 'Casi', 'Le falta un poco'], ['no', 'No le quedó', 'Ningún tono']]) +
+    '<h3>3. ¿Compraría la base a S/ 59,90?</h3>' + seg('buy', [['si', 'Sí'], ['tal', 'Tal vez'], ['no', 'No']]) +
+    '<h3>4. ¿Cuánto pagaría por un kit con las 9 muestras?</h3>' + seg('wtp', WTP.map(w => [w[0], w[1]]), 's5') +
+    '<h3>5. ¿Alguna vez pagó por probarse un tono en tienda?</h3>' + seg('antes', [['si', 'Sí'], ['no', 'No']], 's2') +
+    '<h3>6. ¿Dejó su WhatsApp para la preventa?</h3>' + seg('wsp', [['si', 'Sí, con permiso'], ['no', 'No'], ['', 'No se preguntó']]) +
+    '<div><button class="btn btn-primary" data-act="act-save"' + (a.fit && a.buy && a.wtp !== '' ? '' : ' disabled') + '>Guardar prueba</button></div></div>' +
+    '<div class="stack"><div class="card" style="padding:20px;display:grid;gap:10px"><h3>Cómo se hace la prueba</h3><p class="muted" style="font-size:14.5px">Se aplica una pequeña cantidad de cada tono de su profundidad en la mandíbula, con aplicador descartable por persona y luz de día. Gana el que «desaparece» en la piel.</p><p class="muted" style="font-size:14.5px"><b>Mientras Mi Tono no tenga NSO</b>, se usan probadores de bases que ya tienen Notificación Sanitaria, en su envase original, o las muestras estándar del laboratorio. No se reparten muestras sin rotulado ni NSO.</p></div><div class="card" style="padding:20px;display:grid;gap:10px"><h3>Últimas pruebas (' + tests.length + ')</h3>' + (tests.length ? tests.slice(-6).reverse().map(x => '<div class="row" style="justify-content:space-between;font-size:14px"><span class="row" style="gap:8px"><span class="dot" style="width:22px;height:22px;border-radius:5px;background:' + T(x.code).hex + '"></span><b class="mono">' + x.code + '</b></span><span class="muted">' + ({ perfecto: 'Perfecto', casi: 'Casi', no: 'No le quedó' })[x.fit] + ' · kit: ' + (x.wtp ? 'S/ ' + x.wtp : 'gratis') + (x.ejemplo ? ' · ejemplo' : '') + '</span></div>').join('') : '<p class="muted">Aún no hay pruebas registradas.</p>') + '</div></div></div>';
+};
+V.panel = () => {
+  const o = S.orders, t = S.tests, ej = o.some(x => x.ejemplo) || t.some(x => x.ejemplo);
+  const ped = o.length, ing = o.reduce((a, x) => a + x.tot, 0);
+  const n = (id, pr) => o.reduce((a, x) => a + x.items.filter(i => i.id === id && (pr === undefined || i.price === pr)).reduce((b, i) => b + i.qty, 0), 0);
+  const bases = n('base'), kits = n('kit'), ig = o.filter(x => x.canal === 'instagram').length, wa = o.filter(x => x.canal === 'whatsapp').length, ac = o.filter(x => x.canal === 'activacion').length;
+  const cpp = ped ? S.adSpend / ped : 0, cls = !ped ? '' : cpp <= 12 ? 'good' : cpp <= 17 ? 'warn' : 'bad';
+  const cuenta = {}; o.forEach(x => x.items.forEach(i => { if (i.id === 'base') cuenta[i.code] = (cuenta[i.code] || 0) + i.qty; }));
+  const top = TONOS.map(x => [x, cuenta[x.c] || 0]).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...top.map(x => x[1]));
+  const nt = t.length, pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '—';
+  const wt = t.filter(x => x.wtp !== '' && x.wtp !== undefined).map(x => +x.wtp), wmx = Math.max(1, ...WTP.map(w => wt.filter(v => v === w[0]).length));
+  const ord = wt.slice().sort((a, b) => a - b), med = ord.length ? ord[Math.floor((ord.length - 1) / 2)] : null;
+  const fila = (pr) => { const vis = S.views[pr] || 0, k = n('kit', pr), op = S.opin.filter(x => x.p === pr); return '<tr><td><b>S/ ' + pr + '</b></td><td>' + vis + '</td><td>' + k + '</td><td>' + pct(k, vis) + '</td><td>' + op.filter(x => x.v === 'barato').length + ' · ' + op.filter(x => x.v === 'justo').length + ' · ' + op.filter(x => x.v === 'caro').length + '</td><td>' + sol(pr - COSTO_KIT) + '</td></tr>'; };
+  const modo = [['5', 'S/ 5'], ['10', 'S/ 10'], ['ab', 'Prueba A/B']];
+  return '<div class="view-head"><span class="eyebrow">Panel del MVP</span><h2>Lo que medimos en 3 semanas.</h2><p class="lead">Junta los pedidos, las opiniones de la tienda y las pruebas de activación registradas en este navegador. La meta sale del Excel financiero: S/ 12 o menos por cada clienta conseguida con anuncios.</p>' + (ej ? '<span class="tag" style="justify-self:start">Incluye datos de ejemplo</span>' : '') + '</div>' +
+    '<div class="kpis"><div class="card kpi ' + cls + '"><span>Costo por pedido</span><b>' + (ped ? sol(cpp) : '—') + '</b><small>Meta: S/ 12 o menos</small></div><div class="card kpi"><span>Pedidos</span><b>' + ped + '</b><small>' + ig + ' Instagram · ' + wa + ' WhatsApp · ' + ac + ' activación</small></div><div class="card kpi"><span>Ingresos</span><b>' + sol(ing) + '</b><small>Ticket promedio ' + (ped ? sol(ing / ped) : '—') + '</small></div><div class="card kpi"><span>Kits y bases</span><b>' + kits + ' · ' + bases + '</b><small>Unidades vendidas</small></div></div>' +
+    '<div class="panelg"><div class="card wide"><h3>¿Cuánto pagarían por el kit de 9 muestras?</h3><div class="panelg" style="margin-top:0"><div class="stack" style="gap:10px"><span class="muted" style="font-size:13.5px">En activaciones (' + wt.length + ' respuestas)</span><div class="bars">' + WTP.map(w => { const c = wt.filter(v => v === w[0]).length; return '<div class="bar"><span>' + w[1] + '</span><span class="tr"><i style="width:' + (100 * c / wmx) + '%"></i></span><span>' + c + '</span></div>'; }).join('') + '</div><span style="font-size:14px">Pagaría S/ 5 o más: <b>' + pct(wt.filter(v => v >= 5).length, wt.length) + '</b> · S/ 10 o más: <b>' + pct(wt.filter(v => v >= 10).length, wt.length) + '</b> · mediana: <b>' + (med === null ? '—' : med ? 'S/ ' + med : 'gratis') + '</b></span><span style="font-size:14px">Ya pagó antes por probarse un tono: <b>' + pct(t.filter(x => x.antes === 'si').length, t.filter(x => x.antes).length) + '</b></span></div><div class="stack" style="gap:10px"><span class="muted" style="font-size:13.5px">En la tienda: precio que vio cada visitante</span><div class="tbl"><table><thead><tr><th>Precio</th><th>Visitas</th><th>Kits</th><th>Conversión</th><th>Barato · justo · caro</th><th>Margen por kit</th></tr></thead><tbody>' + fila(5) + fila(10) + '</tbody></table></div><span class="muted" style="font-size:12.5px">Costo estimado del kit: S/ 4,85 (9 muestras de 0,5 ml a ~S/ 0,48 c/u + S/ 0,50 de sobre y guía). Es una estimación del equipo: cotizar sachets.</span><div class="field"><label>Precio del kit en la tienda</label><div class="seg">' + modo.map(m => '<button type="button" data-act="kitmode" data-v="' + m[0] + '" aria-pressed="' + (S.kitMode === m[0]) + '"><b>' + m[1] + '</b>' + (m[0] === 'ab' ? 'Mitad ve S/ 5 y mitad S/ 10' : 'Todos ven este precio') + '</button>').join('') + '</div></div></div></div></div>' +
+    '<div class="card wide"><h3>Probador y rutina por código</h3><div class="kpis"><div class="kpi" style="padding:0"><span>Visitas al probador</span><b>' + S.prUses + '</b></div><div class="kpi" style="padding:0"><span>Interés en el pack</span><b>' + S.packInt.length + '</b><small>«Me interesa el pack completo»</small></div><div class="kpi" style="padding:0"><span>Conversión a interés</span><b>' + pct(S.packInt.length, S.prUses) + '</b><small>Meta: 30 % o más</small></div><div class="kpi" style="padding:0"><span>Código con más interés</span><b>' + (S.packInt.length ? Object.entries(S.packInt.reduce((a, x) => (a[x.code] = (a[x.code] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0][0] : '—') + '</b></div></div></div>' +
+    '<div class="card"><h3>Códigos más pedidos</h3><div class="bars">' + top.map(x => '<div class="bar"><span>' + x[0].c + '</span><span class="tr"><i style="width:' + (100 * x[1] / mx) + '%;background:' + x[0].hex + '"></i></span><span>' + x[1] + '</span></div>').join('') + '</div><p class="muted" style="font-size:13px">Los 5 primeros definen el primer lote de producción.</p></div>' +
+    '<div class="card"><h3>Activaciones</h3><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi" style="padding:0"><span>Pruebas</span><b>' + nt + '</b></div><div class="kpi" style="padding:0"><span>Tono perfecto o casi</span><b>' + pct(t.filter(x => x.fit !== 'no').length, nt) + '</b><small>Meta: 70 % o más</small></div><div class="kpi" style="padding:0"><span>Compraría a S/ 59,90</span><b>' + pct(t.filter(x => x.buy === 'si').length, nt) + '</b><small>Meta: 70 % o más</small></div><div class="kpi" style="padding:0"><span>Dejó WhatsApp</span><b>' + pct(t.filter(x => x.wsp === 'si').length, nt) + '</b></div></div><div class="field"><label for="ad">Gasto en anuncios (S/)</label><input id="ad" type="number" min="0" step="10" value="' + S.adSpend + '" data-act="ad"></div><div class="row"><button class="btn btn-ghost btn-sm" data-act="demo">Cargar datos de ejemplo</button><button class="btn btn-ghost btn-sm" data-act="clear">Borrar todo</button></div></div></div>';
+};
+
+function render() {
+  const v = (location.hash || '#inicio').slice(1);
+  const view = V[v] ? v : 'inicio';
+  $('#app').innerHTML = V[view]();
+  $('#cartn').textContent = cartCount();
+  document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', (a.dataset.v === view || ((view === 'base' || view === 'kit') && a.dataset.v === 'tienda')) ? 'page' : 'false'));
+  const br = document.querySelector('.brand');
+  if (AV['16_logo_mi_tono'] && !br.querySelector('img')) br.innerHTML = '<img src="' + F('16_logo_mi_tono') + '" alt="Mi Tono" style="height:34px;width:auto;display:block">';
+  if (view === 'probador' && S.pr.mode !== 'ilus') drawStage();
+  if (view === 'simulador' || view === 'instagram') { const ch = document.getElementById('chat'); if (ch) { const sc = ch.classList.contains('wabody') ? ch : ch.closest('.sbody'); if (sc) sc.scrollTop = sc.scrollHeight; } }
+  if (view === 'inicio' && $('#fan')) {
+    const fan = $('#fan');
+    TONOS.forEach((t, i) => { const d = document.createElement('div'); d.className = 'f'; d.style.transform = 'rotate(' + ((i - 4) * 9.5) + 'deg)'; d.style.zIndex = String(10 - Math.abs(i - 4)); d.innerHTML = chip(t); fan.appendChild(d); });
+  }
+  if (view === 'pago') $('#fpago').addEventListener('submit', placeOrder);
+}
+function placeOrder(e) {
+  e.preventDefault();
+  const nom = $('#nom').value.trim(), cel = $('#cel').value.replace(/\D/g, ''), ciu = $('#ciu').value.trim(), dir = $('#dir').value.trim();
+  let m = '';
+  if (!nom) m = 'Escribe tu nombre.'; else if (!/^9\d{8}$/.test(cel)) m = 'Escribe un celular de 9 dígitos que empiece con 9.';
+  else if (S.ship === 'activacion' && !ciu) m = 'Escribe en qué universidad recoges tu pedido.';
+  else if (S.ship !== 'activacion' && (!ciu || !dir)) m = S.ship === 'arequipa' ? 'Completa distrito y dirección.' : 'Completa ciudad, agencia y DNI.';
+  else if (S.ship === 'nacional' && !/^\d{8}$/.test(dir.replace(/\D/g, ''))) m = 'El DNI debe tener 8 dígitos.';
+  else if (!$('#acep').checked) m = 'Marca la casilla de datos personales.';
+  if (m) { const er = $('#perr'); er.textContent = m; er.hidden = false; return; }
+  const x = totals(), n = 'MT-' + String(1001 + S.orders.filter(o => !o.ejemplo).length);
+  const pagoN = { yape: 'Yape o Plin', tarjeta: 'Tarjeta', transferencia: 'Transferencia' }[S.pay];
+  S.orders.push({ n, fecha: new Date().toLocaleDateString('es-PE'), items: S.cart.map(i => ({ ...i })), tot: x.tot, canal: S.canal, pagoN, estado: 0 });
+  const b = S.cart.find(i => i.id === 'base'); if (b) S.myCode = b.code;
+  S.last = n; S.cart = []; S.coupon = ''; S.couponOk = false; S.canal = 'web'; persist();
+  location.hash = 'pedido';
+}
+function demo() {
+  const pick = [4, 4, 4, 3, 3, 5, 1, 1, 7, 6, 4, 3, 0, 5, 8, 4, 1, 3];
+  pick.forEach((k, j) => { const kit = j % 3 === 0; const pr = j % 2 ? 5 : 10;
+    const items = kit ? [{ id: 'kit', qty: 1, price: pr }] : [{ id: 'base', code: TONOS[k].c, qty: j % 7 === 0 ? 2 : 1 }];
+    const sub = items.reduce((a, i) => a + price(i) * i.qty, 0), env = kit ? 0 : (j % 4 ? 8 : 15);
+    S.orders.push({ n: 'EJ-' + (101 + j), fecha: 'ejemplo', items, tot: sub + env, canal: j % 3 === 1 ? 'instagram' : 'web', pagoN: 'Yape o Plin', estado: 3, ejemplo: true }); });
+  S.views[5] += 64; S.views[10] += 61;
+  [['barato', 5], ['justo', 5], ['justo', 5], ['justo', 5], ['justo', 10], ['caro', 10], ['caro', 10], ['justo', 10]].forEach(x => S.opin.push({ v: x[0], p: x[1], ejemplo: true }));
+  const fits = ['perfecto', 'perfecto', 'casi', 'perfecto', 'perfecto', 'casi', 'no', 'perfecto', 'perfecto', 'perfecto', 'casi', 'perfecto'];
+  const wtp = [5, 5, 3, 10, 5, 0, 3, 5, 10, 5, 5, 3];
+  S.prUses += 140; ['M2-N', 'M2-N', 'M2-C', 'M1-N', 'M2-F', 'M3-C', 'M2-N', 'M1-C', 'M3-N', 'M2-C', 'M2-N', 'M1-F', 'M2-C', 'M3-F', 'M2-N', 'M1-N', 'M2-C', 'M2-F', 'M2-N', 'M3-C', 'M1-N', 'M2-N', 'M2-C', 'M1-C', 'M2-N', 'M3-N', 'M2-F', 'M2-N', 'M1-N', 'M2-C', 'M2-N', 'M3-C', 'M2-N', 'M1-F', 'M2-C', 'M2-N', 'M2-F', 'M1-N'].forEach(c => S.packInt.push({ code: c, ejemplo: true }));
+  fits.forEach((f, j) => S.tests.push({ code: TONOS[[4, 3, 4, 5, 1, 3, 7, 4, 0, 3, 6, 4][j]].c, fit: f, buy: j % 4 === 3 ? 'tal' : j === 6 ? 'no' : 'si', wtp: wtp[j], antes: j % 3 === 0 ? 'si' : 'no', wsp: j % 3 ? 'si' : 'no', ejemplo: true }));
+  persist(); render();
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, v = el.dataset.v, k = el.dataset.k;
+  if (a === 'ship' || a === 'pay' || a === 'ad' || a === 'pr-int' || a === 'pr-split' || a === 'geo') return;
+  if (a === 'sim-tab') { S.sim.canal = v; render(); return; }
+  if (a === 'sim-say') { simStep(S.sim.canal, v); if (location.hash !== '#carrito') render(); return; }
+  if (a === 'sim-act') { actStep(v); render(); return; }
+  if (a === 'sim-reset') { ['wa', 'ig', 'act'].forEach(c => { S.sim.chat[c] = []; S.sim.ctx[c] = {}; S.sim.node[c] = c === 'act' ? 'stand' : 'start'; }); S.sim.ig = 'perfil'; S.sim.dia = 0; render(); return; }
+  if (a === 'sim-ig') {
+    const s = S.sim;
+    if (v === 'web') { S.canal = 'instagram'; location.hash = 'tienda'; return; }
+    if (v === 'towa') { s.canal = 'wa'; if (!s.chat.wa.length) simInit('wa'); render(); return; }
+    if (v === 'dm' || v === 'dmkit') { s.ig = 'dm'; if (!s.chat.ig.length) simInit('ig'); if (v === 'dmkit') { s.node.ig = 'start'; simStep('ig', 'kit'); } render(); return; }
+    s.ig = v; render(); return;
+  }
+  if (a === 'pr-mode') { S.pr.mode = v; if (v !== 'cam') pararCam(); S.pr.adjust = false; render(); return; }
+  if (a === 'pr-cam') { iniciarCam(); return; }
+  if (a === 'pr-camoff') { pararCam(); render(); return; }
+  if (a === 'pr-model') { S.pr.model = v; render(); return; }
+  if (a === 'pr-adjust') { S.pr.adjust = !S.pr.adjust; render(); return; }
+  if (a === 'pr-clearphoto') { if (FOTO) URL.revokeObjectURL(FOTO.url); FOTO = null; GEO.foto = null; S.pr.adjust = false; render(); return; }
+  if (a === 'copy') {
+    const txt = mensajes()[+v][2], box = el.closest('.tpl').querySelector('.txt');
+    const marcar = () => { const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r); el.textContent = 'Seleccionado: copia con Ctrl+C'; };
+    try { navigator.clipboard.writeText(txt).then(() => { el.textContent = 'Copiado ✓'; }).catch(marcar); } catch (err) { marcar(); }
+    return;
+  }
+  if (a === 'pick') { S.sel = v; render(); }
+  else if (a === 'pr-skin') { S.pr.skin = v; render(); }
+  else if (a === 'pr-base') { S.pr.base = v; render(); }
+  else if (a === 'pr-match') { const m = MODELOS.find(x => x.id === S.pr.model); S.pr.base = S.pr.mode === 'modelo' && m ? m.c : S.pr.skin; render(); }
+  else if (a === 'pr-tog') { S.pr.on[v] = !S.pr.on[v]; render(); }
+  else if (a === 'pr-all') { CATS.forEach(c => { S.pr.on[c[0]] = true; }); render(); }
+  else if (a === 'pr-solo') { CATS.forEach(c => { S.pr.on[c[0]] = c[0] === 'base'; }); render(); }
+  else if (a === 'pr-none') { CATS.forEach(c => { S.pr.on[c[0]] = false; }); render(); }
+  else if (a === 'pr-opt') { S.pr.pick[k] = v; render(); }
+  else if (a === 'pr-go') { S.pr.skin = v; S.pr.base = v; location.hash = 'probador'; }
+  else if (a === 'pr-add') { S.canal = S.canal || 'web'; addItem({ id: 'base', code: S.pr.base, qty: 1 }); }
+  else if (a === 'pack-int') { S.packInt.push({ code: S.pr.base }); S.packDone = true; persist(); render(); }
+  else if (a === 'goto-base') { S.sel = v; location.hash = 'base'; }
+  else if (a === 'qty') { S.qty = Math.max(1, S.qty + (+v)); render(); }
+  else if (a === 'add-base') { addItem({ id: 'base', code: S.sel, qty: S.qty }); S.qty = 1; }
+  else if (a === 'add-kit') addItem(kitItem());
+  else if (a === 'opin') { S.opin.push({ v, p: kitPrice() }); S.opinDone = true; persist(); render(); }
+  else if (a === 'quiz') { S.quiz[k] = v; render(); }
+  else if (a === 'cq') { const i = S.cart[+k]; i.qty += +v; if (i.qty <= 0) S.cart.splice(+k, 1); persist(); render(); }
+  else if (a === 'coupon') { S.coupon = ($('#cupon').value || '').trim().toUpperCase(); S.couponOk = S.coupon === 'MIKIT'; render(); }
+  else if (a === 'next') { const o = S.orders.find(x => x.n === v); if (o && o.estado < 3) o.estado++; persist(); render(); }
+  else if (a === 'reorder') { S.canal = 'web'; addItem({ id: 'base', code: S.myCode, qty: 1 }); }
+  else if (a === 'ig-post') { S.ig.screen = 'post'; S.ig.post = +v; render(); }
+  else if (a === 'ig-back') { S.ig.screen = 'perfil'; render(); }
+  else if (a === 'ig-shop') { S.canal = 'instagram'; location.hash = 'tienda'; }
+  else if (a === 'ig-tag') { S.canal = 'instagram'; S.sel = v; location.hash = 'base'; }
+  else if (a === 'ig-dm') { S.ig.screen = 'dm'; if (!S.ig.chat.length) { S.ig.step = 'inicio'; S.ig.ans = {}; S.ig.chat = [['bot', '¡Hola! 👋 Soy el asistente de Mi Tono (simulación). ¿Ya conoces tu código de tono?']]; } render(); }
+  else if (a === 'ig-say') igSay(v);
+  else if (a === 'ig-reset') { S.ig = { screen: 'perfil', post: 0, chat: [], step: 'inicio', ans: {} }; S.canal = 'web'; render(); }
+  else if (a === 'act-code') { S.act.code = v; render(); }
+  else if (a === 'act') { S.act[k] = k === 'wtp' ? +v : v; render(); }
+  else if (a === 'act-save') { S.tests.push({ code: S.act.code, fit: S.act.fit, buy: S.act.buy, wtp: S.act.wtp, antes: S.act.antes, wsp: S.act.wsp }); S.act = { code: S.act.code, fit: '', buy: '', wtp: '', antes: '', wsp: '' }; persist(); render(); }
+  else if (a === 'kitmode') { S.kitMode = v; if (v === 'ab') S.kitVar = 0; persist(); render(); }
+  else if (a === 'demo') demo();
+  else if (a === 'clear') { S.orders = []; S.tests = []; S.cart = []; S.myCode = ''; S.last = null; S.views = { 5: 0, 10: 0 }; S.opin = []; S.packInt = []; S.prUses = 0; S.packDone = false; persist(); render(); }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.dataset.act === 'ship') { S.ship = el.value; render(); }
+  if (el.dataset.act === 'pay') { S.pay = el.value; const keep = ['nom', 'cel', 'ciu', 'dir'].map(id => [id, ($('#' + id) || {}).value || '']); render(); keep.forEach(([id, val]) => { const f = $('#' + id); if (f) f.value = val; }); }
+  if (el.dataset.act === 'ad') { S.adSpend = Math.max(0, +el.value || 0); persist(); render(); }
+});
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.dataset.act === 'pr-int') { S.pr.int = (+el.value) / 100; updateFace(); }
+  if (el.dataset.act === 'pr-split') { S.pr.split = +el.value; updateFace(); }
+  if (el.dataset.act === 'geo') { geoN()[el.dataset.k] = (+el.value) / 100; drawStage(); }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.id !== 'foto' || !el.files || !el.files[0]) return;
+  const url = URL.createObjectURL(el.files[0]), im = new Image();
+  im.onload = () => { if (FOTO) URL.revokeObjectURL(FOTO.url); FOTO = { img: im, url }; GEO.foto = null; S.pr.mode = 'foto'; S.pr.adjust = false; render(); };
+  im.onerror = () => { URL.revokeObjectURL(url); const v = document.getElementById('verdict'); if (v) { v.className = 'verdict bad'; v.textContent = 'No se pudo abrir esa imagen. Prueba con una foto JPG o PNG.'; } };
+  im.src = url;
+});
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.id !== 'cv' || !S.pr.adjust) return;
+  const n = geoN(), r = e.target.getBoundingClientRect();
+  DRAG = { x0: e.clientX, y0: e.clientY, nx: n.x, ny: n.y, w: r.width, h: r.height };
+  try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+});
+document.addEventListener('pointermove', (e) => {
+  if (!DRAG) return;
+  const n = geoN();
+  n.x = Math.min(0.95, Math.max(0.05, DRAG.nx + (e.clientX - DRAG.x0) / DRAG.w));
+  n.y = Math.min(0.95, Math.max(0.05, DRAG.ny + (e.clientY - DRAG.y0) / DRAG.h));
+  drawStage();
+});
+document.addEventListener('pointerup', () => { DRAG = null; });
+document.addEventListener('pointercancel', () => { DRAG = null; });
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#kit') { const p = kitPrice(); S.views[p] = (S.views[p] || 0) + 1; S.opinDone = false; persist(); }
+  if (location.hash === '#probador') { S.prUses++; S.packDone = false; persist(); }
+  render(); window.scrollTo(0, 0);
+});
+document.getElementById('fpay').innerHTML = ['yape', 'plin', 'visa', 'mastercard'].map(k => logo(k)).join('');
+document.getElementById('fsoc').innerHTML = ['instagram', 'tiktok', 'whatsapp'].map(k => logo(k)).join('');
+if (location.hash === '#kit') { const p = kitPrice(); S.views[p] = (S.views[p] || 0) + 1; persist(); }
+if (location.hash === '#probador') { S.prUses++; persist(); }
+V.instagram = () => { S.sim.canal = 'ig'; return V.simulador(); };
+render();
+cargarFotos().then(() => { if (Object.keys(AV).length) render(); });
+</script>
+
+</body>
+</html>
